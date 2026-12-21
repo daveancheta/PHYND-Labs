@@ -1,5 +1,6 @@
 ﻿"use client";
 
+import Simulator from "./Simulator";
 import { useRef, useState } from "react";
 
 const specs = [
@@ -46,7 +47,7 @@ export default function Home() {
     setSound(!sound);
   }
 
-  return <main id="overview">
+  return <main><div id="overview">
     <header>
       <a href="#overview" className="brand">
         <svg viewBox="0 0 44 36" fill="currentColor" aria-hidden="true"><path d="M0 3h44L20 33l-4-12L32 9H5zm7 10h15l-8 6h-3z"/></svg>
@@ -54,7 +55,7 @@ export default function Home() {
       </a>
       <nav>
         <a href="#overview" aria-current="page">Overview</a>
-        <button onClick={()=>open("Aircraft")}>Aircraft</button>
+        <a href="#simulation">Simulator</a><button onClick={()=>open("Aircraft")}>Aircraft</button>
         <button onClick={()=>open("About")}>About</button>
       </nav>
       <button className="sound" aria-pressed={sound} onClick={toggleSound}>
@@ -65,15 +66,15 @@ export default function Home() {
     <section>
       <div className="label">Military drone simulator</div>
       <h1>MQ-9 <br/>Reaper</h1>
-      <p>Explore the first aircraft in the Phynd Labs drone simulator, now in development.</p>
-      <button className="primary" onClick={()=>open("Aircraft")}>Explore aircraft <Icon path="M3 12h18m-7-7 7 7-7 7"/></button>
+      <p>Follow the MQ-9 in flight over mountain ranges, desert ridges, and islands. Rotate the 3D model and explore each landscape from above.</p>
+      <a className="primary" href="#simulation"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 3v18l15-9z"/></svg>Launch simulation</a><button className="profile" onClick={()=>open("Aircraft")}>Aircraft details <Icon path="M5 19 19 5M6 5h13v13"/></button>
     </section>
     <footer>
       {specs.map(([label,value,unit,path])=>
         <div className="stat" key={label}><Icon path={path}/><div><small>{label}</small>{value} <span>{unit}</span></div></div>
       )}
       <button className="expand" aria-label="View full image" onClick={()=>open("Image")}><Icon path="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></button>
-    </footer>
+    </footer></div><Simulator/>
     <dialog ref={panel} className={view==="Image"?"image":""} aria-label={view} onClick={event=>{if(event.target===event.currentTarget) panel.current?.close()}}>
       <button className="close" aria-label="Close" onClick={()=>panel.current?.close()}><Icon path="M5 5l14 14M19 5 5 19"/></button>
       {view==="Aircraft" && <article>
@@ -82,9 +83,10 @@ export default function Home() {
         {specs.map(([label,value,unit])=><div className="row" key={label}>{label}<strong>{value} {unit}</strong></div>)}
         <a href="https://www.ga-asi.com/remotely-piloted-aircraft/mq-9a" target="_blank" rel="noopener noreferrer">Manufacturer specifications ↗</a>
       </article>}
-      {view==="About" && <article><div className="label">About the project</div><h2>Phynd Labs</h2><p>We’re building a military drone simulator, starting with the MQ-9 Reaper. This preview introduces the aircraft while flight controls and the simulation are still in development.</p><button className="primary" onClick={()=>setView("Aircraft")}>Explore aircraft →</button></article>}
+      {view==="About" && <article><div className="label">About the project</div><h2>Phynd Labs</h2><p>We’re building a military drone simulator, starting with the MQ-9 Reaper. The 3D preview follows an automatic flight path over three fictional landscapes. The model is illustrative and flight controls are still in development.</p><button className="primary" onClick={()=>setView("Aircraft")}>Explore aircraft →</button></article>}
     </dialog>
   </main>;
 }
+
 
 
