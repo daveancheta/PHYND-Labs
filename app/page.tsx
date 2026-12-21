@@ -1,4 +1,5 @@
-﻿import Link from "next/link";
+﻿import { Landscape } from "./Landscape";
+import Link from "next/link";
 import { Brand, Arrow } from "./Brand";
 import { Sound } from "./Sound";
 
@@ -51,6 +52,7 @@ export default function Home() {
   return (
     <main id="top">
       <section className="hero">
+        <Landscape hero />
         <header>
           <Brand />
           <nav>
@@ -81,7 +83,10 @@ export default function Home() {
       </section>
 
       <section className="block about" id="about">
-        <div className="label">About Phynd Labs</div>
+        <div>
+          <div className="label">About Phynd Labs</div>
+          <Landscape />
+        </div>
         <div>
           <h2>What does flight look like from outside the cockpit?</h2>
           <div className="story">
