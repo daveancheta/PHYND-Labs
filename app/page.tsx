@@ -1,4 +1,5 @@
-﻿import { Landscape } from "./Landscape";
+﻿import { FlightSequence } from "./FlightSequence";
+import { Landscape } from "./Landscape";
 import Link from "next/link";
 import { Brand, Arrow } from "./Brand";
 import { Sound } from "./Sound";
@@ -51,36 +52,39 @@ function Launch() {
 export default function Home() {
   return (
     <main id="top">
-      <section className="hero">
-        <Landscape hero />
-        <header>
-          <Brand />
-          <nav>
-            <a href="#about">About</a>
-            <a href="#aircraft">Aircraft</a>
-            <a href="#environments">Environments</a>
-            <a href="#faq">FAQ</a>
-          </nav>
-          <Launch />
-        </header>
-        <div className="intro">
-          <div className="label">Drone simulation studio</div>
-          <h1>PHYND Labs</h1>
-          <p>
-            We build interactive flight simulations that bring unmanned aircraft
-            and the landscapes below them into your browser.
-          </p>
-          <a className="primary" href="#about">
-            Explore the lab <Arrow />
-          </a>
-        </div>
-        <div className="heroBase">
-          <a href="#about">
-            <Arrow /> Scroll to explore
-          </a>
-          <Sound />
-        </div>
-      </section>
+      <div className="flightTrack">
+        <section className="hero">
+          <FlightSequence />
+          <Landscape hero />
+          <header>
+            <Brand />
+            <nav>
+              <a href="#about">About</a>
+              <a href="#aircraft">Aircraft</a>
+              <a href="#environments">Environments</a>
+              <a href="#faq">FAQ</a>
+            </nav>
+            <Launch />
+          </header>
+          <div className="intro">
+            <div className="label">Drone simulation studio</div>
+            <h1>PHYND Labs</h1>
+            <p>
+              We build interactive flight simulations that bring unmanned
+              aircraft and the landscapes below them into your browser.
+            </p>
+            <a className="primary" href="#about">
+              Explore the lab <Arrow />
+            </a>
+          </div>
+          <div className="heroBase">
+            <a href="#about">
+              <Arrow /> Scroll to explore
+            </a>
+            <Sound />
+          </div>
+        </section>
+      </div>
 
       <section className="block about" id="about">
         <div>
