@@ -1,26 +1,68 @@
-@import "tailwindcss";
-
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+*{box-sizing:border-box}
+body,h1,h2,p{margin:0}
+body{background:#091522;color:white;--accent:#ff8048}
+button,a{font:inherit;color:inherit;cursor:pointer;text-decoration:none}
+button{background:none;border:0;padding:0;display:inline-flex;align-items:center;justify-content:center;gap:12px}
+svg{width:20px;height:20px}
+main{min-height:100svh;display:flex;flex-direction:column;padding:0 6%;background:linear-gradient(#06111f99,transparent 25%,transparent 62%,#04101df5),linear-gradient(90deg,#06142199,transparent 57%),url(/reaper.webp) 40% center/cover}
+header,nav,footer,.stat,.brand,.label,.row{display:flex;align-items:center}
+header{justify-content:space-between;height:clamp(80px,11vh,116px);border-bottom:1px solid #ffffff40;position:relative}
+.brand{font-size:24px;font-weight:650;letter-spacing:-1.1px;gap:10px}
+.brand svg{width:41px;height:36px}
+nav{position:absolute;left:50%;transform:translateX(-50%);height:100%;gap:42px;font-size:14px;font-weight:500}
+nav a{display:flex;align-items:center;height:100%;border-bottom:2px solid var(--accent)}
+nav button:hover,.sound:hover,article a:hover{color:#ffac82}
+.sound{font-size:14px}
+.sound svg{color:#ff945f}
+section{margin:auto 0;padding:6vh 0}
+.label,small{font:600 12px 'Courier New',monospace;letter-spacing:2px;text-transform:uppercase}
+.label{gap:14px}
+.label:before{content:"";width:38px;height:2px;background:var(--accent)}
+h1{font-size:clamp(84px,min(9.9vw,15vh),175px);line-height:.91;letter-spacing:-.068em;font-weight:580;margin:26px 0 26px -.045em}
+p{max-width:390px;color:#d6dfe6;font-size:clamp(16px,1.24vw,20px);line-height:1.55}
+.primary{background:var(--accent);color:#101820;padding:0 25px;height:55px;font-size:15px;font-weight:650;border-radius:6px;margin-top:32px;gap:32px}
+.primary:hover{background:#ffa274}
+footer{border-top:1px solid #ffffff45;padding:4vh 0;gap:4vw}
+.stat{gap:18px;font-size:26px;font-weight:500;letter-spacing:-1px}
+.stat+.stat{border-left:1px solid #ffffff40;padding-left:4vw}
+.stat svg{width:31px;height:31px;stroke-width:1.25;color:#dae4ec}
+small{display:block;font-size:11px;letter-spacing:1.6px;color:#bbc8d5;margin-bottom:5px}
+span{font-size:13px;letter-spacing:.5px;color:#cad4dd}
+.expand,.close{border:1px solid #ffffff70;border-radius:50%;width:46px;height:46px;margin-left:auto}
+.expand:hover,.close:hover{background:#ffffff25}
+dialog{background:#101f2e;color:white;border:1px solid #ffffff38;border-radius:12px;padding:0;width:min(92vw,520px)}
+dialog::backdrop{background:#030b15cc;backdrop-filter:blur(9px)}
+.close{position:absolute;right:14px;top:14px;background:#091522aa}
+article{padding:56px 8% 40px}
+h2{font-size:42px;letter-spacing:-2px;margin:20px 0 12px}
+article p{font-size:16px;margin-bottom:24px}
+.row{justify-content:space-between;padding:12px 0;border-top:1px solid #ffffff30}
+article a{display:inline-block;color:var(--accent);margin-top:22px}
+.image{width:min(96vw,160vh);aspect-ratio:1672/941;background:center/contain no-repeat url(/reaper.webp)}
+@media(max-width:950px){
+.stat svg{display:none}
+nav{gap:22px}
+p{max-width:330px}
 }
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@media(max-width:740px),(max-aspect-ratio: 9/10){
+main{background:linear-gradient(#081524a8,transparent 16%,transparent 31%,#091522 54%),url(/reaper.webp) 68% top / auto 54% no-repeat,#091522}
+header{height:68px}
+.brand{font-size:20px;gap:6px}
+.brand svg{width:32px}
+nav{position:static;transform:none;font-size:13px}
+nav a{display:none}
+.sound{font-size:0;gap:0}
+section{padding:39svh 0 35px}
+.label{font-size:10px;letter-spacing:1.5px}
+h1{font-size:clamp(55px,12vw,85px);margin:16px 0}
+h1 br{display:none}
+h1 br:after{content:" "}
+p{font-size:15px}
+.primary{height:48px;margin-top:22px}
+footer{gap:0;justify-content:space-between;padding:24px 0}
+.stat{font-size:20px}
+.stat+.stat{padding:0;border:0}
+small{font-size:9px;letter-spacing:.6px}
+span{font-size:10px}
+.expand{position:absolute;right:6%;top:37svh;background:#09152266;width:38px;height:38px}
 }

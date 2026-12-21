@@ -1,69 +1,90 @@
-import Image from "next/image";
+﻿"use client";
+
+import { useRef, useState } from "react";
+
+const specs = [
+  ["Max speed", "240", "KTAS", "M3 19a10 10 0 1 1 18 0H3ZM12 15l5-7M5 13h1m6-7v1m6 6h1"],
+  ["Max altitude", "50,000", "FT", "M1 20 10 4l5 9 3-5 5 12ZM7 10l3 2 3-2"],
+  ["Endurance", "27+", "HRS", "M21 13a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM12 8v5l3 2M9 1h6"],
+];
+
+function Icon({path}:{path:string}) {
+  return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round"><path d={path}/></svg>;
+}
 
 export default function Home() {
-  return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
-  );
+  const panel = useRef<HTMLDialogElement>(null);
+  const audio = useRef<AudioContext | null>(null);
+  const [sound,setSound] = useState(false);
+  const [view,setView] = useState("Aircraft");
+
+  function open(name:string) {
+    setView(name);
+    panel.current?.showModal();
+  }
+
+  async function toggleSound() {
+    if (!audio.current) {
+      const context = audio.current = new AudioContext();
+      const buffer = context.createBuffer(1,context.sampleRate*5,context.sampleRate);
+      const samples = buffer.getChannelData(0);
+      for(let i=0;i<samples.length;i++){
+        samples[i] = Math.random()*2-1;
+      }
+      const wind = context.createBufferSource();
+      wind.buffer = buffer;
+      wind.loop = true;
+      const filter = context.createBiquadFilter();
+      filter.frequency.value = 340;
+      const gain = context.createGain();
+      gain.gain.value = 0.32;
+      wind.connect(filter).connect(gain).connect(context.destination);
+      wind.start();
+    }
+    if(sound) await audio.current.suspend();
+    else await audio.current.resume();
+    setSound(!sound);
+  }
+
+  return <main id="overview">
+    <header>
+      <a href="#overview" className="brand">
+        <svg viewBox="0 0 44 36" fill="currentColor" aria-hidden="true"><path d="M0 3h44L20 33l-4-12L32 9H5zm7 10h15l-8 6h-3z"/></svg>
+        Phynd Labs
+      </a>
+      <nav>
+        <a href="#overview" aria-current="page">Overview</a>
+        <button onClick={()=>open("Aircraft")}>Aircraft</button>
+        <button onClick={()=>open("About")}>About</button>
+      </nav>
+      <button className="sound" aria-pressed={sound} onClick={toggleSound}>
+        <Icon path="M2 10v4m5-8v12m5-15v18m5-14v10m5-8v6"/>
+        Sound {sound?"on":"off"}
+      </button>
+    </header>
+    <section>
+      <div className="label">Military drone simulator</div>
+      <h1>MQ-9 <br/>Reaper</h1>
+      <p>Explore the first aircraft in the Phynd Labs drone simulator, now in development.</p>
+      <button className="primary" onClick={()=>open("Aircraft")}>Explore aircraft <Icon path="M3 12h18m-7-7 7 7-7 7"/></button>
+    </section>
+    <footer>
+      {specs.map(([label,value,unit,path])=>
+        <div className="stat" key={label}><Icon path={path}/><div><small>{label}</small>{value} <span>{unit}</span></div></div>
+      )}
+      <button className="expand" aria-label="View full image" onClick={()=>open("Image")}><Icon path="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></button>
+    </footer>
+    <dialog ref={panel} className={view==="Image"?"image":""} aria-label={view} onClick={event=>{if(event.target===event.currentTarget) panel.current?.close()}}>
+      <button className="close" aria-label="Close" onClick={()=>panel.current?.close()}><Icon path="M5 5l14 14M19 5 5 19"/></button>
+      {view==="Aircraft" && <article>
+        <div className="label">Aircraft profile</div><h2>MQ-9 Reaper</h2>
+        <p>The MQ-9A first flew in 2001. Its long wings and rear-mounted turboprop give it a distinctive silhouette and allow it to stay airborne for more than a day.</p>
+        {specs.map(([label,value,unit])=><div className="row" key={label}>{label}<strong>{value} {unit}</strong></div>)}
+        <a href="https://www.ga-asi.com/remotely-piloted-aircraft/mq-9a" target="_blank" rel="noopener noreferrer">Manufacturer specifications ↗</a>
+      </article>}
+      {view==="About" && <article><div className="label">About the project</div><h2>Phynd Labs</h2><p>We’re building a military drone simulator, starting with the MQ-9 Reaper. This preview introduces the aircraft while flight controls and the simulation are still in development.</p><button className="primary" onClick={()=>setView("Aircraft")}>Explore aircraft →</button></article>}
+    </dialog>
+  </main>;
 }
+
+
