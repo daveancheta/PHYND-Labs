@@ -65,7 +65,7 @@ export default function Home() {
         </header>
         <div className="intro">
           <div className="label">Drone simulation studio</div>
-          <h1>Phynd Labs</h1>
+          <h1>PHYND Labs</h1>
           <p>
             We build interactive flight simulations that bring unmanned aircraft
             and the landscapes below them into your browser.
@@ -84,14 +84,14 @@ export default function Home() {
 
       <section className="block about" id="about">
         <div>
-          <div className="label">About Phynd Labs</div>
+          <div className="label">About PHYND Labs</div>
           <Landscape />
         </div>
         <div>
           <h2>What does flight look like from outside the cockpit?</h2>
           <div className="story">
             <p>
-              At Phynd Labs, we start with a view you rarely get from the
+              At PHYND Labs, we start with a view you rarely get from the
               ground. Come alongside the aircraft, look back over a wing, or
               pull away until the shape of the valley comes into focus.
             </p>
@@ -178,7 +178,7 @@ export default function Home() {
       </section>
       <footer>
         <Brand />
-        <span>© 2026 Phynd Labs</span>
+        <span>© 2026 PHYND Labs</span>
         <a href="#top">Back to top ↑</a>
         <Launch />
       </footer>

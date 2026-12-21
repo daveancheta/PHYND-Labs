@@ -4,7 +4,7 @@ import { Brand } from "../Brand";
 import { Sound } from "../Sound";
 import "./simulator.css";
 
-export const metadata = { title: "MQ-9 Flight Simulator | Phynd Labs" };
+export const metadata = { title: "MQ-9 Flight Simulator | PHYND Labs" };
 export default function Flight() {
   return (
     <main>
