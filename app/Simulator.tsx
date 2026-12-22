@@ -1,9 +1,12 @@
 ﻿"use client";
-import { useEffect, useRef, useState } from "react";
+import { FlightSound } from "./Sound";
+import { useContext, useEffect, useRef, useState } from "react";
 import { cameraHints, type CameraMode } from "./cameraModes";
 import type { createScene } from "./scene";
 
 export default function Simulator() {
+  const mixer = useContext(FlightSound);
+  const [throttle, setThrottle] = useState(65);
   const canvas = useRef<HTMLCanvasElement>(null);
   const scene = useRef<ReturnType<typeof createScene> | null>(null);
   const [status, setStatus] = useState("Loading 3D scene…");
@@ -16,7 +19,7 @@ export default function Simulator() {
     import("./scene")
       .then(({ createScene }) => {
         if (!active || !canvas.current) return;
-        scene.current = createScene(canvas.current);
+        scene.current = createScene(canvas.current, () => mixer?.current);
         const terrain = Number(
           new URLSearchParams(window.location.search).get("terrain"),
         );
@@ -40,7 +43,7 @@ export default function Simulator() {
       scene.current?.dispose();
       scene.current = null;
     };
-  }, []);
+  }, [mixer]);
   return (
     <div id="simulation">
       <div className="label">Interactive 3D preview</div>
@@ -127,6 +130,17 @@ export default function Simulator() {
         )}
       </div>
       <div className="configuration">
+        <label>
+          Throttle
+          <input type="range" min="0" max="100" value={throttle}
+            aria-label="Throttle" aria-valuetext={throttle + "%"} disabled={!!status}
+            onChange={event => {
+              const value = event.target.valueAsNumber;
+              setThrottle(value);
+              if (scene.current) scene.current.throttle = value / 100;
+            }} />
+          <output>{throttle}%</output>
+        </label>
         <label>
           Loadout
           <select disabled={!!status} defaultValue="1"

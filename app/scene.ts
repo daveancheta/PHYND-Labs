@@ -2,10 +2,11 @@ import * as T from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { ImprovedNoise } from "three/addons/math/ImprovedNoise.js";
 
+import type { FlightAudio } from "./flightAudio";
 import { flightCamera } from "./flightCamera";
 import { aircraft } from "./aircraft";
 
-export function createScene(canvas:HTMLCanvasElement){
+export function createScene(canvas:HTMLCanvasElement, audio:()=>FlightAudio | null | undefined){
   const renderer=new T.WebGLRenderer({canvas,antialias:true});
   renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));
   const scene=new T.Scene();
@@ -33,7 +34,9 @@ export function createScene(canvas:HTMLCanvasElement){
     return Math.max(hit?.point.y ?? -35,water.visible ? water.position.y : -Infinity);
   });
 
+  let landscape=0;
   function terrain(id:number){
+    landscape=id;
     view.terrainChanged();
     const sky=[0xb7ccdc,0xf7d6af,0xace1ed][id];
     scene.background=new T.Color(sky);
@@ -74,7 +77,8 @@ export function createScene(canvas:HTMLCanvasElement){
   const observer=new ResizeObserver(resize);
   observer.observe(canvas);
   let last=0,elapsed=0,visible=false;
-  const state={playing:true,loadout,terrain,reset:view.reset,zoom:view.zoom,
+  let speed=.65;
+  const state={playing:true,throttle:.65,loadout,terrain,reset:view.reset,zoom:view.zoom,
     camera:view.select,drag:view.drag,
     gear(down:boolean){setGear(down,!state.playing)},
     wings(value:boolean){
@@ -82,6 +86,8 @@ export function createScene(canvas:HTMLCanvasElement){
       view.extend(value);
     },
     dispose(){
+    audio()?.active(false);
+    document.removeEventListener("visibilitychange",syncVisibility);
     renderer.setAnimationLoop(null);
     observer.disconnect();
     visibility.disconnect();
@@ -91,19 +97,31 @@ export function createScene(canvas:HTMLCanvasElement){
     });
     renderer.dispose();
   }};
-  const visibility=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting});
+  function syncVisibility(){
+    if(!visible || document.hidden)audio()?.active(false);
+  }
+  document.addEventListener("visibilitychange",syncVisibility);
+  const visibility=new IntersectionObserver(([entry])=>{
+    visible=entry.isIntersecting;
+    syncVisibility();
+  });
   visibility.observe(canvas);
   renderer.setAnimationLoop(now=>{
     const dt=Math.min(.05,(now-last)/1000);
     last=now;
-    if(!visible)return;
-    if(state.playing)elapsed+=dt;
-    update(elapsed,state.playing?dt:0,state.playing);
-    ground.position.x=(elapsed*6)%400;
-    prop.rotation.x=elapsed*24;
+    if(!visible || document.hidden)return;
+    const step=state.playing?dt:0;
+    elapsed+=step;
+    speed=T.MathUtils.damp(speed,state.throttle,.65,step);
+    const distance=(2.1+6*speed)*step;
+    const gear=update(elapsed,step,state.playing);
+    ground.position.x=(ground.position.x+distance)%400;
+    prop.rotation.x+=(11+20*state.throttle)*step;
     body.rotation.x=.11*Math.sin(elapsed*.48);
     body.position.y=.24*Math.sin(elapsed*.72);
-    view.update(state.playing?dt:0,elapsed);
+    view.update(step,elapsed,distance);
+    if(state.playing)audio()?.update(camera,state.throttle,speed,gear,landscape,elapsed);
+    else audio()?.active(false);
     renderer.render(scene,camera);
   });
   return state;

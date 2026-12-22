@@ -487,6 +487,7 @@ export function aircraft(){
     for(const blade of blades)blade.material.opacity=playing?.55:1;
     const phase=time%1.65;
     for(const light of lights)light.opacity=phase<.12||(phase>.24&&phase<.36)?1:.34;
+    return progress;
   }
   function setExtended(extended:boolean){
     for(const wing of wings)wing.scale.z=extended?1.2:1;

@@ -1,12 +1,13 @@
-﻿import Link from "next/link";
+import Link from "next/link";
 import Simulator from "../Simulator";
 import { Brand } from "../Brand";
-import { Sound } from "../Sound";
+import { FlightSoundProvider, Sound } from "../Sound";
 import "./simulator.css";
 
 export const metadata = { title: "MQ-9 Flight Simulator | PHYND Labs" };
 export default function Flight() {
   return (
+    <FlightSoundProvider>
     <main>
       <header className="simHead">
         <Brand />
@@ -15,5 +16,6 @@ export default function Flight() {
       </header>
       <Simulator />
     </main>
+    </FlightSoundProvider>
   );
 }

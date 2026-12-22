@@ -12,6 +12,7 @@ export function flightCamera(
   let mode: CameraMode = "Orbit";
   let spanScale = 1;
   let time = 0;
+  let travel = 0;
   let zoom = 1;
   let yaw = 0;
   let depression = .64;
@@ -23,6 +24,7 @@ export function flightCamera(
 
   function reset() {
     time = 0;
+    travel = 0;
     pass = -1;
     zoom = 1;
     scanning = true;
@@ -35,8 +37,9 @@ export function flightCamera(
     }
   }
 
-  function update(dt: number, elapsed: number) {
+  function update(dt: number, elapsed: number, distance: number) {
     time += dt;
+    travel += distance;
     const aspect = camera.aspect;
     const radius = spanScale * Math.max(21, 4 + 32 / aspect);
     const center = body.position;
@@ -73,9 +76,9 @@ export function flightCamera(
         camera.lookAt(aim.set(-.5, .04, 0).add(center));
         break;
       case "Ground": {
-        // The terrain moves along +X at six units per second beneath a fixed aircraft.
-        const currentPass = Math.floor(time / 14);
-        const x = (time % 14 - 7) * 6;
+        // The terrain moves along +X beneath a fixed aircraft.
+        const currentPass = Math.floor(travel / 84);
+        const x = travel % 84 - 42;
         if (currentPass !== pass) {
           pass = currentPass;
           eyeHeight = groundHeight(x, 12) + 1.8;

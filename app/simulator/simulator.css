@@ -174,3 +174,11 @@ canvas:active {
   .mode { top: 10px; left: 10px; padding: 10px; }
   .cameraPicker { top: 10px; right: 10px; padding-left: 0; }
 }
+.configuration input[type="range"] {
+  width: clamp(90px, 10vw, 155px);
+  cursor: pointer;
+}
+.configuration output {
+  min-width: 4ch;
+  font-variant-numeric: tabular-nums;
+}
