@@ -61,11 +61,30 @@ export function createFlightAudio(ctx: AudioContext) {
 
   const engine = spatial(4.2, .1);
   const power = gain(engine.input);
-  const shaft = tone(power, .085, "triangle");
-  const blades = tone(power, .125);
-  const harmonic = tone(power, .045);
-  const turbine = tone(power, .012);
-  const exhaust = noise(gain(power, .27), "lowpass", 480);
+  // Taxi recording from the 178th Wing, DVIDS 916915. Fetch only after sound is enabled.
+  const recording = ctx.createBufferSource();
+  recording.loop = true;
+  const fade = gain(power);
+  recording.connect(fade);
+  const load = new AbortController();
+  fetch("/mq9-engine.wav", { signal: load.signal })
+    .then(response => {
+      if (!response.ok) throw new Error("Engine audio unavailable");
+      return response.arrayBuffer();
+    })
+    .then(bytes => ctx.decodeAudioData(bytes))
+    .then(decoded => {
+      if (load.signal.aborted || ctx.state === "closed") return;
+      recording.buffer = decoded;
+      recording.start();
+      smooth(fade.gain, .68, .15);
+    })
+    .catch(error => {
+      if (load.signal.aborted || ctx.state === "closed") return;
+      console.warn("Using backup engine audio", error);
+      tone(power, .08, "triangle").value = 91;
+      noise(gain(power, .21), "lowpass", 450);
+    });
   const wind = gain(master);
   const rush = noise(wind, "bandpass", 500);
   const ambience = gain(master);
@@ -98,13 +117,8 @@ export function createFlightAudio(ctx: AudioContext) {
     camera.updateMatrixWorld();
     engine.move(camera);
     bay.move(camera);
-    const rpmHz = 17 + 22 * throttle + .12 * Math.sin(time * 3);
-    smooth(shaft, rpmHz, .23);
-    smooth(blades, rpmHz * 3, .23);
-    smooth(harmonic, rpmHz * 6, .23);
-    smooth(turbine, 680 + throttle * 940, .35);
-    smooth(power.gain, .38 + throttle * .62, .16);
-    smooth(exhaust, 230 + throttle * 590);
+    smooth(recording.playbackRate, .84 + .25 * throttle, .38);
+    smooth(power.gain, .43 + throttle * .57, .25);
     const proximity = 1 / (1 + camera.position.length() / 18);
     smooth(wind.gain, (.026 + speed * speed * .21) * proximity);
     smooth(rush, 300 + speed * 920 + 55 * Math.sin(time * 1.9));
@@ -123,5 +137,5 @@ export function createFlightAudio(ctx: AudioContext) {
     }
     lastGear = gear;
   }
-  return { active, update };
+  return { active, update, dispose: () => load.abort() };
 }

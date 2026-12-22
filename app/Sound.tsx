@@ -13,6 +13,7 @@ export function Sound() {
   const [sound, setSound] = useState(false);
   useEffect(
     () => () => {
+      mixerRef?.current?.dispose();
       void audio.current?.close();
       audio.current = null;
       if (mixerRef) mixerRef.current = null;

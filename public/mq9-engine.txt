@@ -1,0 +1,10 @@
+MQ-9 engine audio
+
+Source: MQ-9 Taxi, Takeoff, and Land Advanced Wrath B-Roll
+U.S. Air National Guard video by A1C Colin Simpson, 178th Wing, March 20, 2024.
+VIRIN 240320-F-YT970-7295. DVIDS marks the source public domain.
+https://www.dvidshub.net/video/916915/mq-9-taxi-takeoff-and-land-advanced-wrath-b-roll
+
+The simulator uses a mono excerpt from approximately 01:05-01:25 of the taxi sequence,
+with low-frequency wind filtering, level adjustment and a two-second loop crossfade.
+Pitch, gain and stereo placement are simulated. No endorsement is implied.

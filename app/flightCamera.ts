@@ -14,6 +14,8 @@ export function flightCamera(
   let time = 0;
   let travel = 0;
   let zoom = 1;
+  let desiredZoom = 1;
+  let orbitRadius = 20;
   let yaw = 0;
   let depression = .64;
   let scanning = true;
@@ -26,13 +28,14 @@ export function flightCamera(
     time = 0;
     travel = 0;
     pass = -1;
-    zoom = 1;
+    zoom = desiredZoom = 1;
     scanning = true;
     yaw = 0;
     depression = .64;
     camera.up.set(0, 1, 0);
     if (mode === "Orbit") {
       camera.position.set(-18, 10, 14).setLength(spanScale * Math.max(20, 6 + 26 / camera.aspect));
+      orbitRadius = camera.position.length();
       controls.update();
     }
   }
@@ -41,6 +44,7 @@ export function flightCamera(
     time += dt;
     travel += distance;
     const aspect = camera.aspect;
+    zoom = T.MathUtils.damp(zoom, desiredZoom, 12, dt || 1);
     const radius = spanScale * Math.max(21, 4 + 32 / aspect);
     const center = body.position;
     camera.up.set(0, 1, 0);
@@ -49,6 +53,7 @@ export function flightCamera(
     let fov = 39;
     switch (mode) {
       case "Orbit":
+        camera.position.setLength(T.MathUtils.damp(camera.position.length(), orbitRadius, 12, dt || 1));
         controls.maxPolarAngle = Math.acos(-Math.min(.95, 10 / camera.position.length()));
         controls.update();
         break;
@@ -124,14 +129,14 @@ export function flightCamera(
     resize() { if (mode === "Orbit") reset(); },
     extend(extended: boolean) {
       const scale = extended ? 1.2 : 1;
-      if (mode === "Orbit") camera.position.multiplyScalar(scale / spanScale);
+      if (mode === "Orbit") orbitRadius = clamp(orbitRadius * scale / spanScale, 6, 100);
       spanScale = scale;
     },
     zoom(factor: number) {
       if (mode === "Orbit") {
-        camera.position.setLength(clamp(camera.position.length() * factor, 6, 100));
+        orbitRadius = clamp(orbitRadius * factor, 6, 100);
       } else {
-        zoom = clamp(zoom * factor, .2, 1.4);
+        desiredZoom = clamp(desiredZoom * factor, .2, 1.4);
       }
     },
     drag(dx: number, dy: number) {
