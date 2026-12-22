@@ -2,6 +2,7 @@ import * as T from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { ImprovedNoise } from "three/addons/math/ImprovedNoise.js";
 
+import { flightCamera } from "./flightCamera";
 import { aircraft } from "./aircraft";
 
 export function createScene(canvas:HTMLCanvasElement){
@@ -25,7 +26,15 @@ export function createScene(canvas:HTMLCanvasElement){
   water.position.y=-35;
   scene.add(ground,water);
 
+  const view=flightCamera(camera,controls,body,turret,(x,z)=>{
+    ground.updateMatrixWorld();
+    const ray=new T.Raycaster(new T.Vector3(x,0,z),new T.Vector3(0,-1,0));
+    const hit=ray.intersectObjects(ground.children,false)[0];
+    return Math.max(hit?.point.y ?? -35,water.visible ? water.position.y : -Infinity);
+  });
+
   function terrain(id:number){
+    view.terrainChanged();
     const sky=[0xb7ccdc,0xf7d6af,0xace1ed][id];
     scene.background=new T.Color(sky);
     scene.fog=new T.FogExp2(sky,.008);
@@ -55,32 +64,24 @@ export function createScene(canvas:HTMLCanvasElement){
     water.visible=id===2;
   }
   terrain(0);
-  let extended=false;
-  function reset(){
-    camera.position.set(-18,10,14).setLength((extended?1.2:1)*Math.max(20,6+26/camera.aspect));
-    controls.update();
-  }
   function resize(){
     renderer.setSize(canvas.clientWidth,canvas.clientHeight,false);
     camera.aspect=canvas.clientWidth/canvas.clientHeight;
     camera.updateProjectionMatrix();
-    reset();
+    view.resize();
   }
   resize();
   const observer=new ResizeObserver(resize);
   observer.observe(canvas);
   let last=0,elapsed=0,visible=false;
-  const state={playing:true,loadout,terrain,reset,
+  const state={playing:true,loadout,terrain,reset:view.reset,zoom:view.zoom,
+    camera:view.select,drag:view.drag,
     gear(down:boolean){setGear(down,!state.playing)},
     wings(value:boolean){
-      if(value===extended)return;
-      extended=value;
       setExtended(value);
-      camera.position.multiplyScalar(value?1.2:1/1.2);
+      view.extend(value);
     },
-    zoom(factor:number){
-    camera.position.setLength(T.MathUtils.clamp(camera.position.length()*factor,6,100));
-  },dispose(){
+    dispose(){
     renderer.setAnimationLoop(null);
     observer.disconnect();
     visibility.disconnect();
@@ -99,12 +100,10 @@ export function createScene(canvas:HTMLCanvasElement){
     if(state.playing)elapsed+=dt;
     update(elapsed,state.playing?dt:0,state.playing);
     ground.position.x=(elapsed*6)%400;
-    turret.rotation.y=.82*Math.sin(elapsed*.35);
     prop.rotation.x=elapsed*24;
     body.rotation.x=.11*Math.sin(elapsed*.48);
     body.position.y=.24*Math.sin(elapsed*.72);
-    controls.maxPolarAngle=Math.acos(-Math.min(.95,10/camera.position.length()));
-    controls.update();
+    view.update(state.playing?dt:0,elapsed);
     renderer.render(scene,camera);
   });
   return state;

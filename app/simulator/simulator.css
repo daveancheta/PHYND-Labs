@@ -143,3 +143,34 @@ canvas:active {
   width: 18px;
   height: 18px;
 }
+
+.cameraPicker {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-left: 12px;
+  color: #b6c6d5;
+  font-size: 13px;
+  background: #071421eb;
+  border: 1px solid #ffffff26;
+  border-radius: 7px;
+}
+.cameraPicker select {
+  padding: 10px 8px;
+  background: #102639;
+  color: white;
+  font-size: 14px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.stage canvas[data-interactive="false"] {
+  cursor: default;
+}
+@media (max-width: 600px) {
+  .mode span, .cameraPicker span { display: none; }
+  .mode { top: 10px; left: 10px; padding: 10px; }
+  .cameraPicker { top: 10px; right: 10px; padding-left: 0; }
+}

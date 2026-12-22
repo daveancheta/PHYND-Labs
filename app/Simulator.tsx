@@ -1,5 +1,6 @@
 ﻿"use client";
 import { useEffect, useRef, useState } from "react";
+import { cameraHints, type CameraMode } from "./cameraModes";
 import type { createScene } from "./scene";
 
 export default function Simulator() {
@@ -7,6 +8,8 @@ export default function Simulator() {
   const scene = useRef<ReturnType<typeof createScene> | null>(null);
   const [status, setStatus] = useState("Loading 3D scene…");
   const [paused, setPaused] = useState(false);
+  const [camera, setCamera] = useState<CameraMode>("Orbit");
+  const pointer = useRef<{id:number; x:number; y:number} | null>(null);
   const [land, setLand] = useState(0);
   useEffect(() => {
     let active = true;
@@ -62,15 +65,41 @@ export default function Simulator() {
       <div className="stage">
         <canvas
           ref={canvas}
-          aria-label="MQ-9 Reaper in flight. Drag to orbit the aircraft."
+          aria-label={`MQ-9 Reaper, ${camera} camera. ${cameraHints[camera]}`}
+          data-interactive={camera === "Orbit" || camera === "Sensor"}
+          onPointerDown={event => {
+            if (camera !== "Sensor" || !event.isPrimary) return;
+            event.currentTarget.setPointerCapture(event.pointerId);
+            pointer.current = {id:event.pointerId, x:event.clientX, y:event.clientY};
+          }}
+          onPointerMove={event => {
+            const last = pointer.current;
+            if (!last || last.id !== event.pointerId) return;
+            scene.current?.drag(event.clientX-last.x, event.clientY-last.y);
+            last.x = event.clientX;
+            last.y = event.clientY;
+          }}
+          onLostPointerCapture={() => { pointer.current = null; }}
         />
         {status ? (
           <div className="loading">{status}</div>
         ) : (
           <>
             <div className="mode">
-              MQ-9 Reaper &nbsp; / &nbsp; {paused ? "Paused" : "Auto flight"}
+              <span>MQ-9 Reaper &nbsp; / &nbsp;</span> {paused ? "Paused" : "Auto flight"}
             </div>
+            <label className="cameraPicker">
+              <span>Camera</span>
+              <select aria-label="Camera mode" value={camera} onChange={event => {
+                const next = event.target.value as CameraMode;
+                scene.current?.camera(next);
+                setCamera(next);
+              }}>
+                {Object.keys(cameraHints).map(name => (
+                  <option key={name}>{name}</option>
+                ))}
+              </select>
+            </label>
             <div className="tools">
               <button
                 onClick={() => {
@@ -128,7 +157,7 @@ export default function Simulator() {
         </label>
       </div>
       <div className="caption">
-        Drag to rotate the camera around the aircraft.
+        <span aria-live="polite">{cameraHints[camera]}</span>
         <a href="#simulation">Back to top ↑</a>
       </div>
     </div>

@@ -1,0 +1,141 @@
+import * as T from "three";
+import type { CameraMode } from "./cameraModes";
+import type { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+export function flightCamera(
+  camera: T.PerspectiveCamera,
+  controls: OrbitControls,
+  body: T.Group,
+  turret: T.Group,
+  groundHeight: (x: number, z: number) => number,
+) {
+  let mode: CameraMode = "Orbit";
+  let spanScale = 1;
+  let time = 0;
+  let zoom = 1;
+  let yaw = 0;
+  let depression = .64;
+  let scanning = true;
+  let pass = -1;
+  let eyeHeight = 0;
+  const aim = new T.Vector3();
+  const clamp = T.MathUtils.clamp;
+
+  function reset() {
+    time = 0;
+    pass = -1;
+    zoom = 1;
+    scanning = true;
+    yaw = 0;
+    depression = .64;
+    camera.up.set(0, 1, 0);
+    if (mode === "Orbit") {
+      camera.position.set(-18, 10, 14).setLength(spanScale * Math.max(20, 6 + 26 / camera.aspect));
+      controls.update();
+    }
+  }
+
+  function update(dt: number, elapsed: number) {
+    time += dt;
+    const aspect = camera.aspect;
+    const radius = spanScale * Math.max(21, 4 + 32 / aspect);
+    const center = body.position;
+    camera.up.set(0, 1, 0);
+    if (scanning || mode !== "Sensor") yaw = .82 * Math.sin(elapsed * .35);
+    turret.rotation.y = yaw;
+    let fov = 39;
+    switch (mode) {
+      case "Orbit":
+        controls.maxPolarAngle = Math.acos(-Math.min(.95, 10 / camera.position.length()));
+        controls.update();
+        break;
+      case "Chase":
+        camera.position.set(1, .26, 0).setLength(radius).add(center);
+        camera.up.set(0, Math.cos(body.rotation.x * .35), Math.sin(body.rotation.x * .35));
+        camera.lookAt(-3, center.y + .6, 0);
+        break;
+      case "Cinematic": {
+        const angle = time * .19 + .75;
+        const distance = radius * (1.06 + .09 * Math.sin(time * .27));
+        camera.position.set(
+          -distance * Math.cos(angle),
+          distance * (.22 + .29 * Math.sin(time * .32)),
+          distance * Math.sin(angle),
+        );
+        camera.lookAt(center);
+        break;
+      }
+      case "Wing":
+        fov = 58;
+        camera.position.set(-.68, 1.05, 10 * spanScale);
+        body.localToWorld(camera.position);
+        camera.up.applyQuaternion(body.quaternion);
+        camera.lookAt(aim.set(-.5, .04, 0).add(center));
+        break;
+      case "Ground": {
+        // The terrain moves along +X at six units per second beneath a fixed aircraft.
+        const currentPass = Math.floor(time / 14);
+        const x = (time % 14 - 7) * 6;
+        if (currentPass !== pass) {
+          pass = currentPass;
+          eyeHeight = groundHeight(x, 12) + 1.8;
+        }
+        camera.position.set(x, eyeHeight, 12);
+        camera.lookAt(center);
+        const distance = camera.position.distanceTo(center);
+        fov = T.MathUtils.radToDeg(2 * Math.atan(14 * spanScale / (distance * Math.min(1, aspect))));
+        break;
+      }
+      case "Sensor": {
+        fov = 44;
+        turret.getWorldPosition(camera.position);
+        const direction = aim.set(-Math.cos(depression) * Math.cos(yaw),
+          -Math.sin(depression), Math.cos(depression) * Math.sin(yaw));
+        camera.position.addScaledVector(direction, .55);
+        camera.lookAt(direction.add(camera.position));
+        break;
+      }
+      case "First-person":
+        fov = 74;
+        camera.position.set(-5.8, .18, 0);
+        body.localToWorld(camera.position);
+        camera.up.applyQuaternion(body.quaternion);
+        camera.lookAt(body.localToWorld(aim.set(-45, -8, 0)));
+        break;
+    }
+    const nextFov = clamp(fov * zoom, 8, 105);
+    if (camera.fov !== nextFov) {
+      camera.fov = nextFov;
+      camera.updateProjectionMatrix();
+    }
+  }
+
+  return {
+    update, reset,
+    select(value: CameraMode) {
+      mode = value;
+      controls.enabled = mode === "Orbit";
+      reset();
+    },
+    terrainChanged() { pass = -1; },
+    resize() { if (mode === "Orbit") reset(); },
+    extend(extended: boolean) {
+      const scale = extended ? 1.2 : 1;
+      if (mode === "Orbit") camera.position.multiplyScalar(scale / spanScale);
+      spanScale = scale;
+    },
+    zoom(factor: number) {
+      if (mode === "Orbit") {
+        camera.position.setLength(clamp(camera.position.length() * factor, 6, 100));
+      } else {
+        zoom = clamp(zoom * factor, .2, 1.4);
+      }
+    },
+    drag(dx: number, dy: number) {
+      if (mode !== "Sensor") return;
+      scanning = false;
+      yaw = clamp(yaw - dx * .005, -1.48, 1.48);
+      depression = clamp(depression - dy * .005, .16, 1.53);
+    },
+  };
+}
