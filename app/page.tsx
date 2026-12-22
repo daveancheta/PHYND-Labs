@@ -4,11 +4,10 @@ import Link from "next/link";
 import { Brand, Arrow } from "./Brand";
 import { Sound } from "./Sound";
 
-import { environments, RANGE } from "./environments";
 const questions = [
   [
     "Can I pilot the MQ-9?",
-    "The current preview flies an automatic path. You control the camera, terrain and playback. Pause the flight to look closely at the model from any angle.",
+    "The current preview flies an automatic path. You control the camera and playback. Pause the flight to look closely at the model from any angle.",
   ],
   [
     "What do I need to run it?",
@@ -19,12 +18,12 @@ const questions = [
     "The shape is an interpretation of the MQ-9A. The figures on this page describe the real aircraft. The preview illustrates motion and scale without reproducing real flight dynamics or operational systems.",
   ],
   [
-    "Are the landscapes based on real places?",
-    "All five locations are fictional. The simulator generates the neighborhoods and the uninhabited desert range in 3D.",
+    "Is the desert range a real place?",
+    "The simulator generates a fictional, uninhabited desert range in 3D.",
   ],
   [
     "Do I need an account?",
-    "No sign-up or download is required. Choose a landscape and the simulator opens directly in your browser.",
+    "No sign-up or download is required. The simulator opens directly in your browser.",
   ],
 ];
 
@@ -48,7 +47,7 @@ export default function Home() {
             <nav>
               <a href="#about">About</a>
               <a href="#aircraft">Aircraft</a>
-              <a href="#environments">Environments</a>
+              <a href="#environments">Desert range</a>
               <a href="#faq">FAQ</a>
             </nav>
             <Launch />
@@ -87,10 +86,8 @@ export default function Home() {
               pull away until the shape of the valley comes into focus.
             </p>
             <p>
-              Our first project pairs a model of the MQ-9 Reaper with five
-              landscapes. The aircraft follows a steady path while you move the
-              camera. Hold the same angle, change the terrain, and see how the
-              ground shapes your sense of speed.
+              Fly over a desert test range with the MQ-9 Reaper. Move the camera
+              closer to the ground to see how the view changes your sense of speed.
             </p>
           </div>
         </div>
@@ -130,26 +127,20 @@ export default function Home() {
       </section>
 
       <section className="block worlds" id="environments">
-        <div className="label">Environments</div>
-        <h2>Choose your environment</h2>
-        <p>
-          Start a flight in any of our five virtual environments. Switch
-          between them mid-flight to compare the view.
-        </p>
+        <div className="label">Environment</div>
+        <h2>Explore the desert range</h2>
         <div className="gallery">
-          {environments.map(([name, copy], i) => (
-            <Link prefetch={false} className={i === RANGE ? "desertFeature" : undefined} href={"/simulator?terrain=" + i} key={name}>
-              <div
-                className="photo"
-                style={{ backgroundImage: "url(/district" + i + ".webp)" }}
-              />
-              <div className="legend">
-                <h3>{name}</h3>
-                <Arrow />
-              </div>
-              <p>{copy}</p>
-            </Link>
-          ))}
+          <Link prefetch={false} className="desertFeature" href="/simulator">
+            <div
+              className="photo"
+              style={{ backgroundImage: "url(/range/day.webp)" }}
+            />
+            <div className="legend">
+              <h3>Desert range</h3>
+              <Arrow />
+            </div>
+            <p>Follow the dirt roads across the range or watch a launch in slow motion.</p>
+          </Link>
         </div>
       </section>
 

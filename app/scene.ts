@@ -1,7 +1,5 @@
 import * as T from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { district, streetLevel, districtSize } from "./district";
-import { RANGE } from "./environments";
 import { createDesert } from "./desert";
 import { floorY } from "./rangeLayout";
 import { RangeTake, dolly, releaseAt, impactAt, padCut, endAt, type RangePhase } from "./rangeTake";
@@ -38,7 +36,6 @@ function releaseMeshes(group:T.Object3D){
 export function createScene(
   canvas:HTMLCanvasElement,
   audio:()=>FlightAudio | null | undefined,
-  environment=RANGE as number,
   report:(data:Readout)=>void=()=>{},
 ){
   const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:"high-performance"});
@@ -69,20 +66,19 @@ export function createScene(
   const take=new RangeTake();
   const padPosition=new T.Vector3(), soundPosition=new T.Vector3();
   const reduced=matchMedia("(prefers-reduced-motion: reduce)");
-  const baseHeight=()=>landscape===RANGE?floorY:streetLevel;
+  const baseHeight=()=>floorY;
   const view=flightCamera(camera,controls,body,turret,baseHeight);
-  let desert:ReturnType<typeof createDesert> | undefined;
-  let effects:ReturnType<typeof rangeEffects> | undefined;
-  let city:T.Group | undefined;
-  let inspecting=false, landscape=environment, dusk=false, extended=false, loadout=1, thermal=false;
+  const desert=createDesert();
+  const effects=rangeEffects(desert,filmProp);
+  let inspecting=false, dusk=false, extended=false, loadout=1, thermal=false;
   let elapsed=0, traveled=0, speed=.65, power=.65, gear=0;
   let last=0, visible=false, nextReport=0;
   let launchCue=Infinity, impactCue=Infinity;
 
   function daylight(value:boolean){
     dusk=value;
-    lighting.set(dusk,landscape===RANGE);
-    if(landscape===RANGE)desert?.light(lighting.direction);
+    lighting.set(dusk,true);
+    desert.light(lighting.direction);
   }
   function endCut(){
     view.endTake();
@@ -95,33 +91,13 @@ export function createScene(
   }
   function resetRange(){
     endCut();
-    effects?.reset();
+    effects.reset();
     take.reset();
     traveled=0;
     view.terrainChanged();
   }
-  function terrain(id:number){
-    resetRange();
-    landscape=id;
-    if(city){
-      scene.remove(city);
-      releaseMeshes(city);
-      city=undefined;
-    }
-    if(id===RANGE){
-      if(!desert){
-        desert=createDesert();
-        effects=rangeEffects(desert,filmProp);
-      }
-      scene.add(desert.root);
-    }else{
-      if(desert)scene.remove(desert.root);
-      city=district(id);
-      scene.add(city);
-    }
-    daylight(dusk);
-  }
-  terrain(environment);
+  scene.add(desert.root);
+  daylight(dusk);
 
   function resize(){
     const {clientWidth:w,clientHeight:h}=canvas;
@@ -146,7 +122,6 @@ export function createScene(
   }
 
   function startTake(replay:boolean){
-    if(landscape!==RANGE || !desert || !effects)return false;
     const ok=replay?take.replay():take.start({elapsed,power,speed,gear,extended,loadout});
     const snapshot=take.snapshot;
     if(!ok || !snapshot)return false;
@@ -164,14 +139,14 @@ export function createScene(
   function showCut(previous:number){
     const recorded=take.snapshot!;
     const t=take.time;
-    desert!.update(t*dolly);
+    desert.update(t*dolly);
     pose(recorded.elapsed+t,recorded.power,recorded.speed);
     plane.update(recorded.elapsed+t,0,state.playing,recorded.gear);
     turret.rotation.y=.82*Math.sin((recorded.elapsed+t)*.35);
     prop.rotation.x=(recorded.elapsed+t)*(5.2+4.8*recorded.power);
-    effects!.update(t);
-    effects!.cameraPose(camera,t,reduced.matches);
-    desert!.pad.getWorldPosition(padPosition);
+    effects.update(t);
+    effects.cameraPose(camera,t,reduced.matches);
+    desert.pad.getWorldPosition(padPosition);
     if(t>=padCut)lighting.frame(padPosition);
 
     // Delay each cue based on the distance from the current audience camera.
@@ -187,7 +162,7 @@ export function createScene(
 
   const state={
     playing:true,throttle:.65,
-    terrain,daylight,resetRange,reset:view.reset,zoom:view.zoom,
+    daylight,resetRange,reset:view.reset,zoom:view.zoom,
     camera(mode:Parameters<typeof view.select>[0]){
       inspecting=mode==="Range";
       view.select(mode);
@@ -210,10 +185,9 @@ export function createScene(
       observer.disconnect();
       visibility.disconnect();
       controls.dispose();
-      if(desert && !desert.root.parent)scene.add(desert.root);
       releaseMeshes(scene);
-      desert?.dispose();
-      effects?.dispose();
+      desert.dispose();
+      effects.dispose();
       lighting.dispose();
       display.dispose();
       renderer.dispose();
@@ -267,14 +241,11 @@ export function createScene(
       const distance=(2.1+6*speed)*step;
       traveled+=distance;
       gear=plane.update(elapsed,step,state.playing);
-      if(city)city.position.x=traveled%districtSize;
-      if(desert && landscape===RANGE){
-        desert.update(traveled);
-        desert.pad.getWorldPosition(padPosition);
-        if(inspecting)lighting.frame(padPosition);
-        else lighting.frame();
-        if(take.phase==="complete")effects!.update(take.time);
-      }
+      desert.update(traveled);
+      desert.pad.getWorldPosition(padPosition);
+      if(inspecting)lighting.frame(padPosition);
+      else lighting.frame();
+      if(take.phase==="complete")effects.update(take.time);
       prop.rotation.x=(prop.rotation.x+(5.2+4.8*power)*step)%(2*Math.PI);
       pose(elapsed,power,speed);
       view.update(step,elapsed,distance,padPosition);
@@ -283,7 +254,7 @@ export function createScene(
     const recording=take.active?take.snapshot:null;
     const shownSpeed=recording?.speed??speed;
     const shownTime=recording?recording.elapsed+take.time:elapsed;
-    if(state.playing)audio()?.update(camera,recording?.power??power,shownSpeed,recording?.gear??gear,landscape,shownTime);
+    if(state.playing)audio()?.update(camera,recording?.power??power,shownSpeed,recording?.gear??gear,shownTime);
     else audio()?.active(false);
     if(now>=nextReport){
       report({

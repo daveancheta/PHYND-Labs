@@ -3,7 +3,6 @@
 import { useContext, useEffect, useRef, useState } from "react";
 import { FlightSound } from "./Sound";
 import { cameraHints, type CameraMode } from "./cameraModes";
-import { environments, environmentId, RANGE } from "./environments";
 import { hasDisplayProp } from "./rangeTake";
 import type { createScene, Readout } from "./scene";
 
@@ -39,7 +38,6 @@ export default function Simulator() {
   const [focus, setFocus] = useState(false);
   const [paused, setPaused] = useState(false);
   const [camera, setCamera] = useState<CameraMode>("Orbit");
-  const [land, setLand] = useState<number>(RANGE);
   const [throttle, setThrottle] = useState(65);
   const [loadout,setLoadout]=useState(1);
   const [dusk,setDusk]=useState(false);
@@ -47,7 +45,6 @@ export default function Simulator() {
   const [data,setData]=useState(initial);
   const {phase}=data;
   const filming=phase==="launch"||phase==="replay";
-  const range=land===RANGE;
 
   useEffect(() => {
     if (!focus) return;
@@ -63,13 +60,11 @@ export default function Simulator() {
     import("./scene")
       .then(({ createScene }) => {
         if (!active || !canvas.current) return;
-        const id=environmentId(new URLSearchParams(window.location.search).get("terrain"));
-        scene.current = createScene(canvas.current, () => mixer?.current, id, next=>{
+        scene.current = createScene(canvas.current, () => mixer?.current, next=>{
           if (active) setData(prev=>
             prev.phase===next.phase && prev.progress===next.progress && prev.speed===next.speed &&
             prev.heading===next.heading && prev.altitude===next.altitude ? prev : next);
         });
-        setLand(id);
         scene.current.playing = !matchMedia("(prefers-reduced-motion: reduce)").matches;
         setPaused(!scene.current.playing);
         setStatus("");
@@ -86,16 +81,6 @@ export default function Simulator() {
     };
   }, [mixer]);
 
-  function selectLand(id:number){
-    if(!scene.current || land===id || filming)return;
-    if(camera==="Range"){
-      scene.current.camera("Orbit");
-      setCamera("Orbit");
-    }
-    scene.current.terrain(id);
-    setLand(id);
-    setData(prev=>({...prev,phase:"ready",progress:0}));
-  }
 
   function start(){
     const replay=phase==="complete";
@@ -108,14 +93,6 @@ export default function Simulator() {
   function resetRange(){
     scene.current?.resetRange();
     setData(prev=>({...prev,phase:"ready",progress:0}));
-  }
-
-  function environment(id:number){
-    return <button key={id} disabled={!!status||filming} aria-pressed={land===id}
-      className={id===RANGE?"rangeCard":""} onClick={()=>selectLand(id)}>
-      <span style={{backgroundImage:`url(/district${id}.webp)`}} />
-      {environments[id][0]}
-    </button>;
   }
 
   const stageLabel=phase==="launch"?"Launch sequence":phase==="replay"?"Replay · ½×":"Auto flight";
@@ -169,7 +146,7 @@ export default function Simulator() {
               <div><dt>Altitude</dt><dd>{data.altitude} <small>ft</small></dd></div>
               <div><dt>Heading</dt><dd>{data.heading}°</dd></div>
             </dl>
-            {range && <div className="rangeActions">
+            <div className="rangeActions">
               {filming ? <div className="takeProgress">
                 <span>{stageLabel}</span><progress aria-label="Sequence progress" max={1} value={data.progress}/>
               </div> : phase==="ready"&&!hasDisplayProp(loadout) ?
@@ -181,7 +158,7 @@ export default function Simulator() {
               <button onClick={resetRange} title="Restore the test range" disabled={phase==="ready"}>
                 <Icon name="reset"/>Reset range
               </button>
-            </div>}
+            </div>
           </div>}
         </div>
         <fieldset disabled={!!status} className="viewBar" aria-label="View controls">
@@ -192,7 +169,7 @@ export default function Simulator() {
               scene.current?.camera(next);
               setCamera(next);
             }}>
-              {Object.keys(cameraHints).filter(name=>name!=="Range"||range).map(name=><option key={name}>{name}</option>)}
+              {Object.keys(cameraHints).map(name=><option key={name}>{name}</option>)}
             </select>
           </label>
           <div className="tools">
@@ -210,11 +187,6 @@ export default function Simulator() {
         </fieldset>
       </section>
       <aside className="settings" aria-label="Flight settings">
-        <h2>Environment</h2>
-        <div className="lands">
-          {environment(RANGE)}
-          {environments.map((_,id)=>id===RANGE?null:environment(id))}
-        </div>
         <h2>Aircraft</h2>
         <fieldset className="configuration" aria-label="Aircraft settings" disabled={!!status||filming}>
           <label>

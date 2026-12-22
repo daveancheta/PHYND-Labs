@@ -137,8 +137,6 @@ export function createFlightAudio(ctx: AudioContext) {
   const rush = noise(wind, "bandpass", 500);
   const ambience = gain(master);
   const breeze = noise(ambience, "lowpass", 340);
-  const traffic = gain(master);
-  noise(traffic, "bandpass", 170);
 
   const bay = spatial(-.7, -.5);
   const hydraulics = gain(bay.input);
@@ -156,7 +154,7 @@ export function createFlightAudio(ctx: AudioContext) {
     if (!value) { lastGear = undefined; clearCues(); }
   }
   function update(camera: PerspectiveCamera, throttle: number, speed: number,
-    gear: number, terrain: number, time: number) {
+    gear: number, time: number) {
     if (ctx.state !== "running") {
       clearCues();
       lastGear = undefined;
@@ -172,9 +170,8 @@ export function createFlightAudio(ctx: AudioContext) {
     smooth(wind.gain, (.026 + speed * speed * .21) * proximity);
     smooth(rush, 300 + speed * 920 + 55 * Math.sin(time * 1.9));
     const gust = .75 + .25 * Math.sin(time * .81);
-    smooth(breeze, [520, 245, 380, 440, 305][terrain], .45);
+    smooth(breeze, 305, .45);
     smooth(ambience.gain, (.09 + (1 - proximity) * .12) * gust, .3);
-    smooth(traffic.gain, [.035,.075,.13,.055,0][terrain] * gust, .45);
 
     const previous = lastGear ?? gear;
     const moving = gear > 0 && gear < 1;

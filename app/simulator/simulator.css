@@ -135,53 +135,6 @@
   scrollbar-color:#476073 transparent;
 }
 .settings h2 { font-size:18px; letter-spacing:-.025em; font-weight:560; margin-bottom:14px; }
-.lands {
-  display:grid;
-  grid-template-columns:repeat(2,minmax(0,1fr));
-  gap:8px;
-  padding-bottom:clamp(15px,2.5vh,26px);
-  border-bottom:1px solid var(--line);
-  margin-bottom:clamp(15px,2.5vh,26px);
-}
-.lands button {
-  min-height:clamp(60px,9vh,102px);
-  position: relative;
-  isolation:isolate;
-  text-align:left;
-  display:flex;
-  align-items:end;
-  padding:9px;
-  border:2px solid transparent;
-  background:#1a3245;
-  border-radius:8px;
-  font-size:13px;
-  font-weight:550;
-  overflow:hidden;
-  text-shadow:0 1px 4px #000;
-}
-.lands .rangeCard { grid-column:1/-1; }
-.lands span, .lands span::before {
-  position:absolute;
-  inset:0;
-  z-index:-1;
-  background-size:cover;
-  background-position:center;
-}
-.lands span::before {content:""; background:linear-gradient(transparent 8%,#031625bf); }
-.lands button[aria-pressed=true] { border-color:var(--orange); }
-.lands button[aria-pressed=true]::after {
-  content:"✓";
-  position:absolute;
-  top:6px;
-  right:6px;
-  background:var(--orange);
-  color:#071421;
-  text-shadow:none;
-  width:19px;
-  line-height:19px;
-  text-align:center;
-  border-radius:50%;
-}
 .configuration, .configuration label { display:grid; gap:8px; min-width:0; }
 .configuration { gap:clamp(12px,1.9vh,20px); padding:0; }
 .configuration select { width:100%; text-overflow:ellipsis; }
@@ -208,7 +161,6 @@ body:has(#simulation.focused) {overflow:hidden;}
 @media(max-width:950px){
   #simulation { height:auto; grid-template-columns:100%; }
   .stage { min-height:56svh; }
-  .lands { grid-template-columns:repeat(4,minmax(0,1fr)); }
   .configuration { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .settings { border-left:none; }
 }
@@ -229,7 +181,6 @@ body:has(#simulation.focused) {overflow:hidden;}
   .tools span, .illumination svg { display:none; }
   .cameraPicker select {width:122px;}
   .illumination button { padding:0 6px; font-size:12px; }
-  .lands { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .configuration { grid-template-columns:1fr; }
   .flightTitle h1 {font-size:19px;}
   .flightTitle span {font-size:12px;}

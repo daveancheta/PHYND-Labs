@@ -7,7 +7,7 @@ const geist = localFont({ src: "./geist.woff2", weight: "100 900" });
 export const metadata: Metadata = {
   title: "PHYND Labs | Drone Flight Simulation",
   description:
-    "Discover PHYND Labs and explore the MQ-9 Reaper in an interactive browser-based flight simulation across five environments.",
+    "Discover PHYND Labs and explore the MQ-9 Reaper in an interactive browser-based flight simulation over a desert test range.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
