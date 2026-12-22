@@ -22,3 +22,74 @@
   .dock button {font-size:12px;padding:0 2vw}
   .dock svg {width:16px}
 }
+.modes {
+  position:absolute;top:calc(70px + 4vh);right:4vw;
+  display:flex;gap:3px;background:#0b1927ed;
+  border:1px solid #ffffff38;padding:4px;border-radius:14px;
+}
+.modes button {padding:11px 16px;border-radius:10px;font-size:14px;font-weight:550}
+.modes button:hover {background:#ffffff1f}
+.modes button[aria-pressed=true] {background:var(--orange);color:#101e2b}
+.dock:has(.inspector) {width:min(92vw,510px);bottom:2vh}
+.dock:has(.inspector)>div {width:fit-content;margin:6px auto 0}
+.inspector {background:#0b1927f5;border:1px solid #ffffff38;border-radius:16px;padding:12px 16px;white-space:normal;text-align:left}
+.dock .inspector div {align-items:center;justify-content:space-between;border:none;background:none;padding:0;gap:8px}
+.inspector select {min-width:0;max-width:60%;border:1px solid #ffffff40;border-radius:8px;background:#1c3245;padding:8px;color:white;font:inherit;font-size:14px}
+.inspector label {display:flex;align-items:center;gap:6px;font-size:13px}
+.inspector input {accent-color:var(--orange);width:clamp(52px,17vw,116px)}
+.inspector button:last-child {height:36px;border:0;color:var(--orange)}
+.inspector p {margin:9px 0 6px;line-height:1.45}
+.inspector small {font-size:12px;color:#b7c9d9}
+.inspector a {text-decoration:underline;text-underline-offset:2px}
+@media(max-width:760px){
+  .title {top:82px}
+  .title span {display:none}
+  .title h1 {font-size:22px}
+  .modes {top:119px;left:4vw;right:auto}
+  .modes button {font-size:13px;padding:10px 14px}
+  .inspector {padding:9px 12px}
+  .inspector small {font-size:11px}
+}
+@media(max-height:560px){
+  .room header {height:44px}
+  .title {display:none}
+  .modes {top:50px;left:10px;right:auto}
+  .dock:has(.inspector) {display:flex;align-items:end;justify-content:center;width:98vw;gap:4px}
+  .dock:has(.inspector)>div {margin:0}
+  .inspector {padding:5px 10px;max-width:460px}
+  .inspector p {margin:3px 0;font-size:12px}
+}
+.tooltip {
+  position:fixed;
+  z-index:2;
+  pointer-events:none;
+  background:#091522f2;
+  border-left:3px solid var(--orange);
+  border-radius:4px;
+  padding:7px 11px;
+  font-size:13px;
+  font-weight:550;
+  box-shadow:0 4px 18px #0003;
+}
+.room canvas:has(+.tooltip) {cursor:pointer}
+.inspector input {cursor:ew-resize}
+@media(min-width:761px) and (min-height:561px){
+  .dock:has(.inspector) {
+    display:flex;
+    align-items:stretch;
+    width:min(92vw,680px);
+    background:#0b1927ee;
+    box-shadow:0 8px 32px #0003;
+    border:1px solid #ffffff30;
+    border-radius:18px;
+    padding:14px 18px;
+    bottom:3vh;
+  }
+  .dock .inspector {flex:1;background:none;border:none;padding:0 22px 0 0}
+  .dock .inspector select {width:48%;font-weight:550}
+  .dock:has(.inspector)>div {
+    border:0;border-left:1px solid #ffffff30;border-radius:0;
+    margin:0;background:none;flex-direction:column;justify-content:center;padding:0 0 0 14px;
+  }
+  .dock:has(.inspector)>div button {border:0;padding:0 14px}
+}

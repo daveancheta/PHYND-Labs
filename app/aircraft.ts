@@ -10,6 +10,7 @@ export function aircraft(){
   const filmProp=new T.Group();
   const bombProps=Array.from({length:3},()=>new T.Group());
   const extra=new T.Group();
+  const wingHardware:T.Group[]=[];
   const stores=Array.from({length:4},()=>new T.Group());
   let target=body;
   const silver = new T.MeshStandardMaterial({color:0xaeb9c4, metalness:.13, roughness:.69,side:T.DoubleSide});
@@ -372,8 +373,11 @@ export function aircraft(){
     for(let i=0;i<6;i++){
       oval(2.18+i*.065,.24,side*(.327+i*.006),.019,.09,.02,trim).rotation.z=-.27;
     }
+    const hardware=new T.Group();
+    wingHardware.push(hardware);
     // Underwing stations and flap track fairings.
     for(const distance of [1.55,2.94,4.36]){
+      target=hardware;
       const y=.055+.026*distance;
       const z=side*distance;
       oval(.03,y-.16,z,.54,.21,.082,panel);
@@ -407,9 +411,11 @@ export function aircraft(){
       }
       target=body;
     }
+    target=hardware;
     for(const d of [1.1,3.65,5.22,7.8]){
       oval(.66,.026*d,side*d,.32,.068,.049,panel);
     }
+    target=body;
   }
   for(const [x,y,h] of [[-.96,.48,.33],[1.23,.39,.23],[1.65,-.35,-.24]]){
     foil(new V(x,y,0),new V(.12,h,0),.23,.087,.37);
@@ -527,8 +533,9 @@ export function aircraft(){
     });
   }
   batch(body);
+  const shell=[...body.children];
   body.add(gear,...surfaces);
-  for(const group of [prop,turret,missiles,extra,...stores]){
+  for(const group of [prop,turret,missiles,extra,...stores,...wingHardware]){
     batch(group);
     body.add(group);
   }
@@ -585,5 +592,5 @@ export function aircraft(){
     for(const wing of wings)wing.scale.z=extended?1.2:1;
   }
   update(0,0,false);
-  return {body,prop,turret,filmProps:[filmProp,...bombProps],setGear,setExtended,update,loadout};
+  return {body,prop,turret,assemblies:{shell,gear,surfaces,wings,wingHardware},filmProps:[filmProp,...bombProps],setGear,setExtended,update,loadout};
 }
