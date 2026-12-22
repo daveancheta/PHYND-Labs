@@ -47,6 +47,7 @@ export default function Home() {
             <nav>
               <a href="#about">About</a>
               <a href="#aircraft">Aircraft</a>
+              <Link href="/aerodynamics">Wind tunnel</Link>
               <a href="#environments">Desert range</a>
               <a href="#faq">FAQ</a>
             </nav>
@@ -123,7 +124,10 @@ export default function Home() {
         >
           MQ-9A specifications from General Atomics ↗
         </a>
-        <Launch />
+        <div className="aircraftLinks">
+          <Launch />
+          <Link className="launch" href="/aerodynamics">Aerodynamics lab <Arrow /></Link>
+        </div>
       </section>
 
       <section className="block worlds" id="environments">

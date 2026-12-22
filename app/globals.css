@@ -257,7 +257,10 @@ small {
   text-underline-offset: 4px;
   color: #c2cfdd;
 }
-.feature .launch {
+.aircraftLinks {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
   margin-top: 42px;
 }
 .worlds {
