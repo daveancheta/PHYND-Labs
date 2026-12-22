@@ -97,6 +97,28 @@ export default function Simulator() {
           </>
         )}
       </div>
+      <div className="configuration">
+        <label>
+          Loadout
+          <select disabled={!!status} defaultValue="1"
+            onChange={event=>scene.current?.loadout(Number(event.target.value))}>
+            <option value="0">Empty pylons</option>
+            <option value="1">4 × AGM-114 Hellfire</option>
+            <option value="2">8 × AGM-114 Hellfire</option>
+            <option value="3">4 Hellfires + 2 GBU-12 Paveway II</option>
+            <option value="4">4 Hellfires + 2 GBU-38 JDAM</option>
+            <option value="5">4 Hellfires + 2 GBU-49</option>
+            <option value="6">2 external fuel tanks</option>
+          </select>
+        </label>
+        <label>
+          <input type="checkbox" disabled={!!status}
+            onChange={event=>{
+              if(scene.current) scene.current.gear.visible=event.target.checked;
+            }} />
+          Gear down
+        </label>
+      </div>
       <div className="caption">
         Drag to rotate the camera around the aircraft.
         <a href="#simulation">Back to top ↑</a>

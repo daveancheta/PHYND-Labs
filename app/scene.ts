@@ -13,7 +13,7 @@ export function createScene(canvas:HTMLCanvasElement){
   controls.enablePan=false;
   controls.enableZoom=false;
   controls.maxPolarAngle=2.85;
-  const {body,prop}=aircraft();
+  const {body,prop,turret,gear,loadout}=aircraft();
   const sun=new T.DirectionalLight(0xffe6c9,3);
   sun.position.set(-15,24,-12);
   scene.add(body,sun,new T.HemisphereLight(0xe5f5ff,0x798da6,1.65));
@@ -69,7 +69,7 @@ export function createScene(canvas:HTMLCanvasElement){
   const observer=new ResizeObserver(resize);
   observer.observe(canvas);
   let last=0,elapsed=0,visible=false;
-  const state={playing:true,terrain,reset,zoom(factor:number){
+  const state={playing:true,gear,loadout,terrain,reset,zoom(factor:number){
     camera.position.setLength(T.MathUtils.clamp(camera.position.length()*factor,6,100));
   },dispose(){
     renderer.setAnimationLoop(null);
@@ -89,6 +89,7 @@ export function createScene(canvas:HTMLCanvasElement){
     if(!visible)return;
     if(state.playing)elapsed+=dt;
     ground.position.x=(elapsed*6)%400;
+    turret.rotation.y=.82*Math.sin(elapsed*.35);
     prop.rotation.x=elapsed*24;
     body.rotation.x=.11*Math.sin(elapsed*.48);
     body.position.y=.24*Math.sin(elapsed*.72);

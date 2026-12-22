@@ -2,14 +2,20 @@ import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 export function aircraft(){
   const body = new T.Group();
-  const silver = new T.MeshStandardMaterial({color:0xbac3cb, metalness:.32, roughness:.52,side:T.DoubleSide});
+  const turret=new T.Group();
+  const gear=new T.Group();
+  const missiles=new T.Group();
+  const extra=new T.Group();
+  const stores=Array.from({length:4},()=>new T.Group());
+  let target=body;
+  const silver = new T.MeshStandardMaterial({color:0xbac3cb, metalness:.06, roughness:.84,side:T.DoubleSide});
   const dark = new T.MeshStandardMaterial({color:0x242f3a});
   const glass = new T.MeshStandardMaterial({color:0x126285,roughness:.12});
   function oval(x:number,y:number,z:number,a:number,b:number,c:number,material:T.Material=silver){
     const part=new T.Mesh(new T.SphereGeometry(1,32,18),material);
     part.scale.set(a,b,c);
     part.position.set(x,y,z);
-    body.add(part);
+    target.add(part);
     return part;
   }
   // Longitudinal stations describe the changing fuselage radius and centerline.
@@ -43,7 +49,7 @@ export function aircraft(){
   function cylinder(x:number,y:number,z:number,r:number,length:number,m:T.Material){
     const part=new T.Mesh(new T.CylinderGeometry(r,r,length,32),m);
     part.position.set(x,y,z);
-    body.add(part);
+    target.add(part);
     return part;
   }
   // Sample the hull itself so access panels follow the nose and belly contours.
@@ -67,6 +73,7 @@ export function aircraft(){
   oval(-5.32,0,0,.42,.018,.018,steel);
   cylinder(-3.81,-.45,0,.35,.18,trim);
   cylinder(-3.81,-.53,0,.38,.09,panel);
+  target=turret;
   oval(-3.81,-.68,0,.39,.38,.39);
   for(const [y,z,r] of [[-.71,.105,.153],[-.65,-.17,.085],[-.83,-.125,.068]]){
     const x=-3.81-Math.sqrt(.39**2-(y+.68)**2-z*z);
@@ -74,6 +81,7 @@ export function aircraft(){
     oval(x-.05,y,z,.024,r*.78,r*.78,glass);
     oval(x-.071,y+r*.26,z+r*.24,.005,r*.13,r*.17,silver);
   }
+  target=body;
   oval(-1.46,-.47,0,1.05,.27,.42,panel);
   oval(-1.45,.51,0,.31,.083,.16);
   oval(.92,.45,0,.24,.064,.105,panel);
@@ -85,7 +93,7 @@ export function aircraft(){
   cylinder(4.46,.07,0,.236,.23,steel).rotation.z=Math.PI/2;
   const prop=new T.Group();
   prop.position.set(4.62,.07,0);
-  body.add(prop);
+
   prop.add(oval(.07,0,0,.38,.23,.23,panel));
   for(let i=0;i<3;i++){
     const blade=new T.Group();
@@ -128,6 +136,35 @@ export function aircraft(){
     }
   }
   const olive = new T.MeshStandardMaterial({color:0x535b40,roughness:.7});
+  function axial(x:number,y:number,z:number,r:number,length:number,m:T.Material){
+    cylinder(x,y,z,r,length,m).rotation.z=Math.PI/2;
+  }
+  // The two laser variants have a forward sensor and canards.
+  function bomb(y:number,z:number,variant:number){
+    const jdam=variant===1;
+    const casing=jdam?panel:olive;
+    oval(-.07,y,z,1.06,.17,.17,olive);
+    axial(-.5,y,z,.158,.055,yellow);
+    axial(.77,y,z,.112,.44,casing);
+    if(!jdam){
+      axial(-1.07,y,z,.072,.36,variant===2?panel:olive);
+      oval(-1.26,y,z,.084,.069,.069,glass);
+    }
+    for(let i=0;i<4;i++){
+      const angle=(i+.5)*Math.PI/2;
+      const fin=oval(.83,y+.185*Math.cos(angle),z+.185*Math.sin(angle),
+        .31,jdam?.127:.16,.013,casing);
+      fin.rotation.x=angle;
+      if(!jdam){
+        oval(-1,y+.102*Math.cos(angle),z+.102*Math.sin(angle),
+          .133,.102,.012,trim).rotation.x=angle;
+      }
+      if(variant!==0){
+        oval(-.04,y+.159*Math.cos(angle),z+.159*Math.sin(angle),
+          .53,.023,.024,panel).rotation.x=angle;
+      }
+    }
+  }
   function missile(y:number,z:number){
     function band(x:number,r:number,width:number,finish:T.Material){
       cylinder(x,y,z,r,width,finish).rotation.z=Math.PI/2;
@@ -152,20 +189,22 @@ export function aircraft(){
         fin.setAttribute("position",new T.Float32BufferAttribute(positions,3));
         fin.setIndex([0,1,2,0,2,3]);
         fin.computeVertexNormals();
-        body.add(new T.Mesh(fin,trim));
+        target.add(new T.Mesh(fin,trim));
       }
     }
   }
-  foil(new V(3.45,-.12,0),new V(.65,-1.32,0),1.18,.36,.12);
+  foil(new V(3.45,-.12,0),new V(.65,-1.26,0),1.18,.36,.12);
   for(const side of [-1,1]){
     foil(new V(-.07,.055,0),new V(.55,.26,side*10),1.75,.56,.16);
-    foil(new V(3.04,.08,side*.14),new V(1.05,2.15,side*2.24),1.46,.51,.124);
+    foil(new V(3.04,.08,side*.14),new V(1.05,1.96,side*2.24),1.46,.51,.124);
     oval(-.06,.03,side*.4,1.24,.19,.34);
     oval(.48,.31,side*10,.29,.048,.067,trim);
     oval(.34,.315,side*10.04,.117,.044,.043,
       new T.MeshBasicMaterial({color:side===1?0x31ff98:0xff3421}));
+    target=turret;
     cylinder(-3.81,-.68,side*.37,.122,.064,panel).rotation.x=Math.PI/2;
     cylinder(-3.81,-.68,side*.405,.076,.012,trim).rotation.x=Math.PI/2;
+    target=body;
     oval(3.11,.26,side*.35,.53,.147,.108,steel);
     oval(3.45,.26,side*.405,.22,.103,.065,dark);
     for(let i=0;i<6;i++){
@@ -178,7 +217,23 @@ export function aircraft(){
       oval(.03,y-.16,z,.54,.21,.082,panel);
       oval(.01,y-.335,z,.49,.049,.071,trim);
       for(const x of [-.24,.26]) oval(x,y-.375,z,.065,.036,.05,dark);
-      missile(y-.49,z);
+      if(distance===1.55){
+        stores.forEach((group,index)=>{
+          target=group;
+          if(index===3){
+            oval(-.09,y-.64,z,1.55,.27,.27,panel);
+            axial(-.55,y-.64,z,.261,.022,trim);
+          }else bomb(y-.57,z,index);
+        });
+      }else{
+        target=distance===2.94?missiles:extra;
+        cylinder(0,y-.41,z,.055,.58,trim).rotation.x=Math.PI/2;
+        for(const offset of [-.26,.26]){
+          oval(0,y-.45,z+offset,.49,.05,.048,trim);
+          missile(y-.58,z+offset);
+        }
+      }
+      target=body;
     }
     for(const d of [1.1,3.65,5.22,7.8]){
       oval(.66,.026*d,side*d,.32,.068,.049,panel);
@@ -206,9 +261,44 @@ export function aircraft(){
       group.add(new T.Mesh(mergeGeometries(parts),material));
     }
   }
-  body.remove(prop);
+  // Tricycle gear in its deployed position.
+  target=gear;
+  function strut(a:T.Vector3,b:T.Vector3,r:number,m:T.Material){
+    const mid=a.clone().lerp(b,.5);
+    const rod=cylinder(mid.x,mid.y,mid.z,r,a.distanceTo(b),m);
+    rod.quaternion.setFromUnitVectors(new V(0,1,0),b.clone().sub(a).normalize());
+  }
+  for(const side of [-1,0,1]){
+    const radius=side?.235:.176;
+    const hub=new V(side?.64:-2.67,-1.68+radius,side*1.22);
+    const top=new V(side?.28:-2.53,-.3,side*.21);
+    const knee=top.clone().lerp(hub,.69);
+    strut(top,knee,.068,panel);
+    const axle=hub.clone().add(new V(0,0,-(side||1)*.106));
+    strut(knee,axle,.036,steel);
+    strut(new V(top.x+.56,-.35,top.z),knee,.032,trim);
+    strut(hub.clone().add(new V(0,0,-.11)),hub.clone().add(new V(0,0,.11)),.045,steel);
+    const tire=new T.Mesh(new T.TorusGeometry(radius*.72,radius*.28,14,36),dark);
+    tire.position.copy(hub);
+    gear.add(tire);
+    cylinder(hub.x,hub.y,hub.z,radius*.49,.105,panel).rotation.x=Math.PI/2;
+  }
   batch(body);
-  batch(prop);
-  body.add(prop);
-  return {body,prop};
+  for(const group of [prop,turret,gear,missiles,extra,...stores]){
+    batch(group);
+    body.add(group);
+  }
+  turret.position.set(-3.81,-.68,0);
+  for(const part of turret.children) part.position.copy(turret.position).negate();
+  gear.visible=false;
+  // 0 clean, 1 standard, 2 upgraded, 3-5 mixed, 6 external tanks.
+  function loadout(index:number){
+    missiles.visible=index>=1 && index<=5;
+    extra.visible=index===2;
+    stores.forEach((group,i)=>{group.visible=index===i+3});
+  }
+  loadout(1);
+  body.scale.set(1.018,1.016,.992);
+
+  return {body,prop,turret,gear,loadout};
 }
