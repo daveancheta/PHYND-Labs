@@ -11,6 +11,7 @@ export default function Flight() {
     <main>
       <header className="simHead">
         <Brand />
+        <Link href="/hangar">Hangar</Link>
         <Sound />
         <Link href="/">← Home</Link>
       </header>

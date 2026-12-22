@@ -1,0 +1,24 @@
+﻿.room {position:relative;height:100dvh;overflow:hidden;background:#101e2b}
+.room canvas {display:block;width:100%;height:100%;cursor:grab;touch-action:none}
+.room canvas:active {cursor:grabbing}
+.room header,.title,.dock,.room>p {position:absolute;z-index:1}
+.room header {inset:0 0 auto;padding:0 4vw;height:70px;background:#091522de;border-color:#ffffff24}
+.room header a:last-child {display:flex;align-items:center;gap:8px}
+.room header a:hover,.dock button[aria-pressed=true],.title span {color:var(--orange)}
+.title {top:calc(70px + 4vh);left:4vw;pointer-events:none;text-shadow:0 2px 10px #071523}
+.title span {font-weight:600;font-size:15px}
+.title h1 {font-size:clamp(30px,4vw,60px);letter-spacing:-.055em;font-weight:550}
+.room>p {inset:50% 0 auto;text-align:center}
+.dock {bottom:4vh;left:50%;transform:translateX(-50%);text-align:center;white-space:nowrap}
+.dock p {font-size:13px;margin-bottom:12px;text-shadow:0 1px 4px black}
+.dock div {display:flex;padding:5px;background:#0b1927ee;border:1px solid #ffffff38;border-radius:16px}
+.dock button {display:flex;align-items:center;gap:6px;padding:0 clamp(8px,1.6vw,24px);height:44px;border-radius:11px;font-size:14px;font-weight:550}
+.dock button:hover,.dock button:focus-visible {background:#ffffff20}
+.dock button:last-child {border-left:1px solid #ffffff30}
+@media(max-width:540px){
+  .room header {font-size:12px}
+  .room header a:first-child {font-size:18px;gap:4px}
+  .room header svg {width:23px}
+  .dock button {font-size:12px;padding:0 2vw}
+  .dock svg {width:16px}
+}

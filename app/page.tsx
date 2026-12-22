@@ -59,9 +59,9 @@ export default function Home() {
               We build interactive flight simulations that bring unmanned
               aircraft and the landscapes below them into your browser.
             </p>
-            <a className="primary" href="#about">
-              Explore the lab <Arrow />
-            </a>
+            <Link className="primary" href="/hangar">
+              Enter hangar <Arrow />
+            </Link>
           </div>
           <div className="heroBase">
             <a href="#about">
