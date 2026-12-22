@@ -57,7 +57,13 @@ export function aircraft(){
     const {x,y,z:r}=curve.getPoint(t);
     return new V(x,y+r*Math.cos(angle),.86*r*Math.sin(angle));
   }
+  const rivet=new T.SphereGeometry(.012,6,4);
   for(const t of [.25,.41,.51,.75,.875]){
+    for(let i=0;i<32;i++){
+      const stud=new T.Mesh(rivet.clone(),trim);
+      stud.position.copy(skin(t+.004,i*Math.PI/16));
+      body.add(stud);
+    }
     seam(Array.from({length:41},(_,i)=>skin(t,i*Math.PI/20)));
   }
   for(const side of [-1,1]){
@@ -104,37 +110,145 @@ export function aircraft(){
     blade.add(oval(0,.24,0,.069,.13,.07,steel));
   }
 
-  // Cosine spacing gives the leading edge a round profile and a fine trailing edge.
+  const controls: Array<(time:number,down:number)=>void>=[];
+  const surfaces:T.Group[]=[];
+  const wings:T.Group[]=[];
+  const lights:T.MeshBasicMaterial[]=[];
+  // Each panel uses the same span/chord coordinates, even across moving hinges.
+  function paint(tail:boolean,reverse:boolean){
+    const canvas=document.createElement("canvas");
+    canvas.width=512;
+    canvas.height=tail?1024:2048;
+    const ctx=canvas.getContext("2d")!;
+    const h=canvas.height;
+    ctx.fillStyle="#bcc5cd";
+    ctx.fillRect(0,0,512,h);
+    const wear=ctx.createLinearGradient(0,0,512,0);
+    wear.addColorStop(0,"#48556688");
+    wear.addColorStop(.06,"#ffffff15");
+    wear.addColorStop(.73,"#4b566009");
+    wear.addColorStop(.74,"#29333d40");
+    wear.addColorStop(1,"#56627022");
+    ctx.fillStyle=wear;
+    ctx.fillRect(0,0,512,h);
+    let seed=47;
+    function random(){
+      seed=(seed*16807)%2147483647;
+      return seed/2147483647;
+    }
+    for(let i=0;i<9000;i++){
+      ctx.fillStyle=i%2?"#2636490c":"#ffffff18";
+      ctx.fillRect(random()*512,random()*h,random()*25,1+random()*2);
+    }
+    for(const t of [.08,.22,.38,.54,.68,.84,.98]){
+      const y=Math.round(h*(1-t));
+      ctx.fillStyle="#717e89";
+      ctx.fillRect(0,y,512,2);
+      for(let x=10;x<512;x+=16){
+        ctx.fillRect(x,y+5,3,3);
+        ctx.fillRect(x,y-6,3,3);
+      }
+    }
+    for(const x of [62,372,384]){
+      ctx.fillRect(x,0,1,h);
+      for(let y=5;y<h;y+=13)ctx.fillRect(x+4,y,3,3);
+    }
+    if(reverse){ctx.translate(512,0);ctx.scale(-1,1)}
+    ctx.fillStyle="#34404b";
+    ctx.textAlign="center";
+    const center=reverse?295:217;
+    if(tail){
+      ctx.fillRect(0,35,512,18);
+      ctx.font="bold 68px monospace";
+      ctx.fillText("PL",center,250);
+      ctx.font="bold 48px monospace";
+      ctx.fillText("09-024",center,310);
+    }else{
+      ctx.font="bold 27px monospace";
+      for(const y of [470,1210,1760]){
+        ctx.fillText("NO STEP",center,y);
+        ctx.fillRect(center-77,y+7,154,2);
+      }
+      ctx.strokeStyle="#53606b";
+      ctx.lineWidth=4;
+      ctx.strokeRect(center-65,1430,130,80);
+      ctx.fillStyle="#99532b";
+      ctx.fillText("ACCESS",center,1480);
+    }
+    const map=new T.CanvasTexture(canvas);
+    map.colorSpace=T.SRGBColorSpace;
+    map.anisotropy=4;
+    return new T.MeshStandardMaterial({map,roughness:.72,metalness:.16,side:T.DoubleSide});
+  }
+  const wingPaint=paint(false,false);
+  const tailPaint=[paint(true,false),paint(true,true)];
   function foil(root:T.Vector3,span:T.Vector3,chord:number,tip:number,thickness:number){
     const normal=new V(0,span.z,-span.y).normalize();
+    const wing=Math.abs(span.z)>5;
+    const side=Math.sign(span.z)||1;
+    const assembly=new T.Group();
+    surfaces.push(assembly);
+    if(wing)wings.push(assembly);
     function point(t:number,u:number,face:number){
       const width=T.MathUtils.lerp(chord,tip,t);
       const height=thickness*width*face*Math.sqrt(u)*(1-u)*(1-.36*u);
       return root.clone().addScaledVector(span,t)
         .addScaledVector(normal,height).add(new V((u-.5)*width,0,0));
     }
-    const coords=[],indices=[];
-    for(let row=0;row<=2;row++){
-      for(let j=0;j<32;j++){
-        const u=(1-Math.cos(j*Math.PI/16))/2;
-        coords.push(...point(row/2,u,j<16?1:-1).toArray());
-        const a=row*32+j,b=row*32+(j+1)%32;
-        if(row<2) indices.push(a,a+32,b,b,a+32,b+32);
+    function section(start:number,end:number,front:number,back:number,moving=false){
+      const pivot=point(start,front,0);
+      const axis=point(end,front,0).sub(pivot).normalize();
+      const panelGroup=new T.Group();
+      panelGroup.position.copy(pivot);
+      assembly.add(panelGroup);
+      for(const face of [-1,1]){
+        const positions:number[]=[],uv:number[]=[],indices:number[]=[];
+        // Wrap the cut edge to the center plane to close the hinge.
+        const steps=18;
+        const profile=[front,...Array.from({length:steps+1},(_,i)=>
+          front+(back-front)*(1-Math.cos(i*Math.PI/steps))/2),back];
+        const count=profile.length;
+        for(const t of [start,end]){
+          profile.forEach((u,j)=>{
+            positions.push(...point(t,u,j===0||j===count-1?0:face).sub(pivot).toArray());
+            uv.push(u,wing && face>0?1-t:t);
+            if(t===start && j<count-1)indices.push(j,j+count,j+1,j+1,j+count,j+count+1);
+          });
+        }
+        for(let j=1;j<count-1;j++){
+          indices.push(0,j+1,j,count,count+j,count+j+1);
+        }
+        if(face<0)indices.reverse();
+        const geo=new T.BufferGeometry();
+        geo.setAttribute("position",new T.Float32BufferAttribute(positions,3));
+        geo.setAttribute("uv",new T.Float32BufferAttribute(uv,2));
+        geo.setIndex(indices);
+        geo.computeVertexNormals();
+        const finish=wing?wingPaint:tailPaint[face*side<0?0:1];
+        panelGroup.add(new T.Mesh(geo,chord<1?silver:finish));
       }
+      if(moving)controls.push((time,down)=>{
+        const roll=Math.sin(time*.48+.9);
+        const deflection=wing
+          ? start<.5 ? -side*(.05+.44*down+.035*Math.sin(time*.87)) : .25*roll
+          : .17*roll+side*.12*Math.sin(time*.73);
+        panelGroup.quaternion.setFromAxisAngle(axis,deflection);
+      });
     }
-    for(let j=1;j<31;j++) indices.push(64,64+j,65+j,0,j+1,j);
-    const geometry=new T.BufferGeometry();
-    geometry.setAttribute("position",new T.Float32BufferAttribute(coords,3));
-    geometry.setIndex(indices);
-    geometry.computeVertexNormals();
-    body.add(new T.Mesh(geometry,silver));
-    for(const face of [-1,1]){
-      seam(Array.from({length:17},(_,i)=>point(.08+.9*i/16,.74,face)),.011);
-      for(const t of [.08,.54,.98]){
-        seam(Array.from({length:17},(_,i)=>point(t,i/16,face)),.007);
-      }
+    if(chord<1)section(0,1,0,1);
+    else{
+      section(0,1,0,.737);
+      section(0,.08,.737,1);
+      section(.98,1,.737,1);
+      if(wing){
+        section(.081,.539,.743,1,true);
+        section(.541,.979,.743,1,true);
+      }else section(.082,.978,.743,1,true);
     }
+    return assembly;
   }
+  const burnt=new T.MeshStandardMaterial({color:0x72513f,metalness:.68,roughness:.43});
+  const oxide=new T.MeshStandardMaterial({color:0x414556,metalness:.58,roughness:.55});
   const olive = new T.MeshStandardMaterial({color:0x535b40,roughness:.7});
   function axial(x:number,y:number,z:number,r:number,length:number,m:T.Material){
     cylinder(x,y,z,r,length,m).rotation.z=Math.PI/2;
@@ -195,18 +309,22 @@ export function aircraft(){
   }
   foil(new V(3.45,-.12,0),new V(.65,-1.26,0),1.18,.36,.12);
   for(const side of [-1,1]){
-    foil(new V(-.07,.055,0),new V(.55,.26,side*10),1.75,.56,.16);
+    const wing=foil(new V(-.07,.055,0),new V(.55,.26,side*10),1.75,.56,.16);
     foil(new V(3.04,.08,side*.14),new V(1.05,1.96,side*2.24),1.46,.51,.124);
     oval(-.06,.03,side*.4,1.24,.19,.34);
+    target=wing;
     oval(.48,.31,side*10,.29,.048,.067,trim);
-    oval(.34,.315,side*10.04,.117,.044,.043,
-      new T.MeshBasicMaterial({color:side===1?0x31ff98:0xff3421}));
+    const light=new T.MeshBasicMaterial({color:side===-1?0x31ff98:0xff3421,transparent:true});
+    lights.push(light);
+    oval(.34,.315,side*10.021,.125,.061,.06,light);
     target=turret;
     cylinder(-3.81,-.68,side*.37,.122,.064,panel).rotation.x=Math.PI/2;
     cylinder(-3.81,-.68,side*.405,.076,.012,trim).rotation.x=Math.PI/2;
     target=body;
     oval(3.11,.26,side*.35,.53,.147,.108,steel);
-    oval(3.45,.26,side*.405,.22,.103,.065,dark);
+    oval(3.29,.26,side*.378,.397,.134,.1,burnt);
+    oval(3.39,.26,side*.393,.31,.117,.092,oxide);
+    oval(3.49,.26,side*.405,.22,.103,.065,dark);
     for(let i=0;i<6;i++){
       oval(2.18+i*.065,.24,side*(.327+i*.006),.019,.09,.02,trim).rotation.z=-.27;
     }
@@ -261,15 +379,35 @@ export function aircraft(){
       group.add(new T.Mesh(mergeGeometries(parts),material));
     }
   }
-  // Tricycle gear in its deployed position.
-  target=gear;
+  // Bay doors and independently pivoting wheel assemblies.
+  const legs:Array<(progress:number)=>void>=[];
+  const doors:Array<(progress:number)=>void>=[];
+  function bay(x:number,y:number,z:number,length:number,width:number){
+    const well=new T.Mesh(new T.BoxGeometry(length,.025,width),dark);
+    well.position.set(x,y,z);
+    gear.add(well);
+    for(const sign of [-1,1]){
+      const hinge=new T.Group();
+      hinge.position.set(x,y-.02,z+sign*width/2);
+      const door=new T.Mesh(new T.BoxGeometry(length-.014,.028,width*.48),panel);
+      door.position.z=-sign*width*.25;
+      hinge.add(door);
+      gear.add(hinge);
+      doors.push(p=>{hinge.rotation.x=-sign*p*(width>.5?2.55:1.67)});
+    }
+  }
+  bay(-2.52,-.525,0,.99,.36);
+  bay(.56,-.455,0,1.52,.71);
+
   function strut(a:T.Vector3,b:T.Vector3,r:number,m:T.Material){
     const mid=a.clone().lerp(b,.5);
     const rod=cylinder(mid.x,mid.y,mid.z,r,a.distanceTo(b),m);
     rod.quaternion.setFromUnitVectors(new V(0,1,0),b.clone().sub(a).normalize());
   }
   for(const side of [-1,0,1]){
-    const radius=side?.235:.176;
+    const leg=new T.Group();
+    target=leg;
+    const radius=side ? .235 : .176;
     const hub=new V(side?.64:-2.67,-1.68+radius,side*1.22);
     const top=new V(side?.28:-2.53,-.3,side*.21);
     const knee=top.clone().lerp(hub,.69);
@@ -280,17 +418,30 @@ export function aircraft(){
     strut(hub.clone().add(new V(0,0,-.11)),hub.clone().add(new V(0,0,.11)),.045,steel);
     const tire=new T.Mesh(new T.TorusGeometry(radius*.72,radius*.28,14,36),dark);
     tire.position.copy(hub);
-    gear.add(tire);
+    leg.add(tire);
     cylinder(hub.x,hub.y,hub.z,radius*.49,.105,panel).rotation.x=Math.PI/2;
+    batch(leg);
+    for(const part of leg.children)part.position.copy(top).negate();
+    gear.add(leg);
+    const direction=hub.clone().sub(top).normalize();
+    const folded=new T.Quaternion().setFromUnitVectors(direction,new V(side?1:-1,0,0));
+    const upright=new T.Quaternion();
+    legs.push(p=>{
+      leg.visible=p>.001;
+      leg.quaternion.slerpQuaternions(folded,upright,p);
+      leg.position.copy(top);
+      leg.position.y+=.22*(1-p);
+    });
   }
   batch(body);
-  for(const group of [prop,turret,gear,missiles,extra,...stores]){
+  body.add(gear,...surfaces);
+  for(const group of [prop,turret,missiles,extra,...stores]){
     batch(group);
     body.add(group);
   }
   turret.position.set(-3.81,-.68,0);
   for(const part of turret.children) part.position.copy(turret.position).negate();
-  gear.visible=false;
+
   // 0 clean, 1 standard, 2 upgraded, 3-5 mixed, 6 external tanks.
   function loadout(index:number){
     missiles.visible=index>=1 && index<=5;
@@ -300,5 +451,46 @@ export function aircraft(){
   loadout(1);
   body.scale.set(1.018,1.016,.992);
 
-  return {body,prop,turret,gear,loadout};
+  const blur=new T.Group();
+  prop.add(blur);
+  // Short exposure arcs follow each blade. Keep the edges lighter than the core.
+  for(let i=0;i<3;i++){
+    for(let j=1;j<=5;j++){
+      const arc=new T.Mesh(new T.RingGeometry(.24,1.59,24,1,-j*.13,j*.13),
+        new T.MeshBasicMaterial({color:0x273440,side:T.DoubleSide,transparent:true,
+          opacity:.055,depthWrite:false}));
+      arc.rotation.set(i*2*Math.PI/3,Math.PI/2,Math.PI/2,"XYZ");
+      blur.add(arc);
+    }
+  }
+  const blades=prop.children.filter((p):p is T.Mesh<T.BufferGeometry,T.MeshStandardMaterial>=>
+    p instanceof T.Mesh && (p.material===dark || p.material===yellow));
+  for(const blade of blades){
+    blade.material=blade.material.clone();
+    blade.material.transparent=true;
+  }
+  let progress=0;
+  let deployed=false;
+  function setGear(down:boolean,instant:boolean){
+    deployed=down;
+    if(instant)progress=Number(down);
+  }
+  function update(time:number,dt:number,playing:boolean){
+    const delta=Number(deployed)-progress;
+    progress+=Math.sign(delta)*Math.min(Math.abs(delta),dt/2.2);
+    const open=T.MathUtils.smoothstep(progress,0,.25);
+    const down=T.MathUtils.smoothstep(progress,.23,1);
+    for(const door of doors)door(open);
+    for(const leg of legs)leg(down);
+    for(const control of controls)control(time,down);
+    blur.visible=playing;
+    for(const blade of blades)blade.material.opacity=playing?.55:1;
+    const phase=time%1.65;
+    for(const light of lights)light.opacity=phase<.12||(phase>.24&&phase<.36)?1:.34;
+  }
+  function setExtended(extended:boolean){
+    for(const wing of wings)wing.scale.z=extended?1.2:1;
+  }
+  update(0,0,false);
+  return {body,prop,turret,setGear,setExtended,update,loadout};
 }

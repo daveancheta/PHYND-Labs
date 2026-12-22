@@ -112,9 +112,17 @@ export default function Simulator() {
           </select>
         </label>
         <label>
+          Wings
+          <select disabled={!!status} defaultValue="20"
+            onChange={event=>scene.current?.wings(event.target.value==="24")}>
+            <option value="20">Standard · 20 m</option>
+            <option value="24">Extended range · 24 m</option>
+          </select>
+        </label>
+        <label>
           <input type="checkbox" disabled={!!status}
             onChange={event=>{
-              if(scene.current) scene.current.gear.visible=event.target.checked;
+              scene.current?.gear(event.target.checked);
             }} />
           Gear down
         </label>
