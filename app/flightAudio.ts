@@ -86,7 +86,15 @@ export function createFlightAudio(ctx: AudioContext) {
     }
     return sample;
   }
-  const cues = { launch: cueBuffer(false), impact: cueBuffer(true) };
+  const drop=ctx.createBuffer(1,Math.floor(ctx.sampleRate*.32),ctx.sampleRate);
+  const dropSamples=drop.getChannelData(0);
+  for(let i=0;i<dropSamples.length;i++){
+    const t=i/ctx.sampleRate;
+    dropSamples[i]=.4*Math.exp(-28*t)*(Math.sin(1370*t)+Math.sin(3700*t))+
+      (t>.055?.3*Math.exp(-34*(t-.055))*Math.sin(740*(t-.055)):0);
+  }
+  const impact=cueBuffer(true);
+  const cues = { launch: cueBuffer(false), drop, impact, heavy:impact };
   const effects = gain(master, .77);
   const voices = new Set<AudioBufferSourceNode>();
   function clearCues(){
@@ -100,7 +108,7 @@ export function createFlightAudio(ctx: AudioContext) {
     if (ctx.state !== "running") return;
     const voice = ctx.createBufferSource();
     voice.buffer = cues[key];
-    voice.playbackRate.value = replay ? .76 : 1;
+    voice.playbackRate.value = (replay ? .76 : 1)*(key==="heavy"?.78:1);
     voice.connect(effects);
     voices.add(voice);
     voice.onended = () => { voice.disconnect(); voices.delete(voice); };

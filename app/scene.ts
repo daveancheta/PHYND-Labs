@@ -55,7 +55,7 @@ export function createScene(
   controls.enableZoom=false;
   controls.maxPolarAngle=2.85;
   const plane=aircraft();
-  const {body,prop,turret,filmProp}=plane;
+  const {body,prop,turret,filmProps}=plane;
   body.traverse(part=>{
     if(part instanceof T.Mesh && !part.material.transparent){
       part.castShadow=true;
@@ -69,7 +69,7 @@ export function createScene(
   const baseHeight=()=>floorY;
   const view=flightCamera(camera,controls,body,turret,baseHeight);
   const desert=createDesert();
-  const effects=rangeEffects(desert,filmProp);
+  const effects=rangeEffects(desert,filmProps);
   let inspecting=false, dusk=false, extended=false, loadout=1, thermal=false;
   let elapsed=0, traveled=0, speed=.65, power=.65, gear=0;
   let last=0, visible=false, nextReport=0;
@@ -131,7 +131,7 @@ export function createScene(
     plane.loadout(snapshot.loadout);
     desert.update(0);
     pose(snapshot.elapsed+releaseAt,snapshot.power,snapshot.speed);
-    effects.prepare();
+    effects.prepare(snapshot.loadout,replay);
     nextReport=0;
     return true;
   }
@@ -152,12 +152,12 @@ export function createScene(
     // Delay each cue based on the distance from the current audience camera.
     // Delays use the take clock, so pausing and resetting cannot leave a timer.
     if(previous<releaseAt && t>=releaseAt){
-      filmProp.getWorldPosition(soundPosition);
+      effects.releasedProp().getWorldPosition(soundPosition);
       launchCue=t+camera.position.distanceTo(soundPosition)*.004;
     }
     if(previous<impactAt && t>=impactAt)impactCue=t+camera.position.distanceTo(padPosition)*.004;
-    if(t>=launchCue){audio()?.cue("launch",take.phase==="replay");launchCue=Infinity}
-    if(t>=impactCue){audio()?.cue("impact",take.phase==="replay");impactCue=Infinity}
+    if(t>=launchCue){audio()?.cue(recorded.loadout>=3?"drop":"launch",take.phase==="replay");launchCue=Infinity}
+    if(t>=impactCue){audio()?.cue(recorded.loadout>=3?"heavy":"impact",take.phase==="replay");impactCue=Infinity}
   }
 
   const state={

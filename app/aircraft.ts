@@ -8,6 +8,7 @@ export function aircraft(){
   const gear=new T.Group();
   const missiles=new T.Group();
   const filmProp=new T.Group();
+  const bombProps=Array.from({length:3},()=>new T.Group());
   const extra=new T.Group();
   const stores=Array.from({length:4},()=>new T.Group());
   let target=body;
@@ -385,6 +386,10 @@ export function aircraft(){
           if(index===3){
             oval(-.09,y-.64,z,1.55,.27,.27,panel);
             axial(-.55,y-.64,z,.261,.022,trim);
+          }else if(side===1){
+            target=bombProps[index];
+            target.position.set(0,y-.57,z);
+            bomb(0,0,index);
           }else bomb(y-.57,z,index);
         });
       }else{
@@ -530,6 +535,10 @@ export function aircraft(){
   }
   batch(filmProp);
   missiles.add(filmProp);
+  bombProps.forEach((prop,i)=>{
+    batch(prop);
+    stores[i].add(prop);
+  });
   turret.position.set(-3.81,-.68,0);
   for(const part of turret.children) part.position.copy(turret.position).negate();
 
@@ -577,5 +586,5 @@ export function aircraft(){
     for(const wing of wings)wing.scale.z=extended?1.2:1;
   }
   update(0,0,false);
-  return {body,prop,turret,filmProp,setGear,setExtended,update,loadout};
+  return {body,prop,turret,filmProps:[filmProp,...bombProps],setGear,setExtended,update,loadout};
 }

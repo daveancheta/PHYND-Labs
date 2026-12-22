@@ -95,7 +95,8 @@ export default function Simulator() {
     setData(prev=>({...prev,phase:"ready",progress:0}));
   }
 
-  const stageLabel=phase==="launch"?"Launch sequence":phase==="replay"?"Replay · ½×":"Auto flight";
+  const releaseLabel=["","","","Drop GBU-12","Drop GBU-38","Drop GBU-49"][loadout] || "Launch Hellfire";
+  const stageLabel=phase==="launch"?releaseLabel:phase==="replay"?"Replay · ½×":"Auto flight";
   return (
     <div id="simulation" className={focus ? "focused" : ""}>
       <section className="viewer" aria-label="Aircraft view">
@@ -150,10 +151,10 @@ export default function Simulator() {
               {filming ? <div className="takeProgress">
                 <span>{stageLabel}</span><progress aria-label="Sequence progress" max={1} value={data.progress}/>
               </div> : phase==="ready"&&!hasDisplayProp(loadout) ?
-                <span className="propNote">Choose a Hellfire loadout to launch.</span> :
+                <span className="propNote">Choose a missile or bomb loadout.</span> :
                 <button className="runTake" onClick={start}>
                   <Icon name={phase==="complete"?"replay":"launch"}/>
-                  {phase==="complete"?"Replay ½×":"Launch"}
+                  {phase==="complete"?"Replay ½×":releaseLabel}
                 </button>}
               <button onClick={resetRange} title="Restore the test range" disabled={phase==="ready"}>
                 <Icon name="reset"/>Reset range
@@ -203,6 +204,7 @@ export default function Simulator() {
             Loadout
             <select value={loadout} onChange={event=>{
               const value=Number(event.target.value);
+              if(phase==="complete")resetRange();
               setLoadout(value);
               scene.current?.loadout(value);
             }}>
