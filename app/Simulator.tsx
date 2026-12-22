@@ -5,6 +5,15 @@ import { cameraHints, type CameraMode } from "./cameraModes";
 import type { createScene } from "./scene";
 
 export default function Simulator() {
+  const [focus, setFocus] = useState(false);
+  useEffect(() => {
+    if (!focus) return;
+    function escape(event: KeyboardEvent) {
+      if (event.key === "Escape") setFocus(false);
+    }
+    window.addEventListener("keydown", escape);
+    return () => window.removeEventListener("keydown", escape);
+  }, [focus]);
   const mixer = useContext(FlightSound);
   const [throttle, setThrottle] = useState(65);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -45,27 +54,9 @@ export default function Simulator() {
     };
   }, [mixer]);
   return (
-    <div id="simulation">
-      <div className="label">Interactive 3D preview</div>
-      <div className="heading">
-        <h1>MQ-9 Reaper</h1>
-        <div className="lands">
-          {["Suburbs", "Town center", "Downtown", "Air base"].map((title, i) => (
-            <button
-              key={title}
-              disabled={!!status}
-              aria-pressed={land === i}
-              onClick={() => {
-                scene.current?.terrain(i);
-                setLand(i);
-              }}
-            >
-              {title}
-            </button>
-          ))}
-        </div>
-      </div>
-      <div className="stage">
+    <div id="simulation" className={focus ? "focused" : ""}>
+      <section className="viewer" aria-label="Aircraft view">
+        <div className="stage">
         <canvas
           ref={canvas}
           aria-label={`MQ-9 Reaper, ${camera} camera. ${cameraHints[camera]}`}
@@ -84,13 +75,20 @@ export default function Simulator() {
           }}
           onLostPointerCapture={() => { pointer.current = null; }}
         />
-        {status ? (
-          <div className="loading">{status}</div>
-        ) : (
-          <>
-            <div className="mode">
-              <span>MQ-9 Reaper &nbsp; / &nbsp;</span> {paused ? "Paused" : "Auto flight"}
-            </div>
+        {status && <div className="loading" role="status">{status}</div>}
+        <div className="flightTitle">
+          <h1>MQ-9 Reaper</h1>
+          {!status && <span data-paused={paused}>{paused ? "Paused" : "Auto flight"}</span>}
+        </div>
+        <button className="expandView" aria-pressed={focus} aria-label={focus ? "Exit focus view" : "Expand flight view"}
+          title={focus ? "Exit focus view (Esc)" : "Expand flight view"} onClick={()=>setFocus(!focus)}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+            <path d={focus ? "M3 9h6V3 M15 3v6h6 M3 15h6v6 M15 21v-6h6" : "M9 3H3v6 M15 3h6v6 M3 15v6h6 M15 21h6v-6"}/>
+          </svg>
+        </button>
+        {!status && <p className="viewHint" aria-live="polite">{cameraHints[camera]}</p>}
+        </div>
+        <fieldset disabled={!!status} className="viewBar" aria-label="View controls">
             <label className="cameraPicker">
               <span>Camera</span>
               <select aria-label="Camera mode" value={camera} onChange={event => {
@@ -104,7 +102,7 @@ export default function Simulator() {
               </select>
             </label>
             <div className="tools">
-              <button
+              <button className="playback"
                 onClick={() => {
                   if (scene.current) scene.current.playing = paused;
                   setPaused(!paused);
@@ -124,14 +122,32 @@ export default function Simulator() {
               >
                 −
               </button>
-              <button onClick={() => scene.current?.reset()}>Reset view</button>
+              <button onClick={() => scene.current?.reset()}>Reset</button>
             </div>
-          </>
-        )}
-      </div>
+        </fieldset>
+      </section>
+      <aside className="settings" aria-label="Flight settings">
+        <h2>Environment</h2>
+        <div className="lands">
+          {["Suburbs", "Town center", "Downtown", "Air base"].map((title, i) => (
+            <button
+              key={title}
+              disabled={!!status}
+              aria-pressed={land === i}
+              onClick={() => {
+                if (land !== i) scene.current?.terrain(i);
+                setLand(i);
+              }}
+            >
+              <span style={{backgroundImage: `url(/district${i}.webp)`}} />
+              {title}
+            </button>
+          ))}
+        </div>
+        <h2>Aircraft</h2>
       <div className="configuration">
         <label>
-          Throttle
+          <span>Throttle</span>
           <input type="range" min="0" max="100" value={throttle}
             aria-label="Throttle" aria-valuetext={throttle + "%"} disabled={!!status}
             onChange={event => {
@@ -167,13 +183,10 @@ export default function Simulator() {
             onChange={event=>{
               scene.current?.gear(event.target.checked);
             }} />
-          Gear down
+          <span>Landing gear down</span>
         </label>
       </div>
-      <div className="caption">
-        <span aria-live="polite">{cameraHints[camera]}</span>
-        <a href="#simulation">Back to top ↑</a>
-      </div>
+      </aside>
     </div>
   );
 }
