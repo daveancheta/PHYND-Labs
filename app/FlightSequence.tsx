@@ -195,8 +195,8 @@ export function FlightSequence() {
         <canvas aria-hidden="true" />
         <div className="overlook">
           <div className="label">Flight preview</div>
-          <h2>Above the clouds</h2>
-          <Link prefetch={false} href="/simulator?terrain=0">
+          <h2>Over the desert range</h2>
+          <Link prefetch={false} href="/simulator">
             Explore in 3D <Arrow />
           </Link>
         </div>

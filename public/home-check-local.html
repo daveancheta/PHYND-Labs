@@ -1,0 +1,23 @@
+﻿<!doctype html><style>body{margin:0;background:#333}iframe{border:0;position:absolute;transform-origin:top left}</style>
+<script>
+for(const [x,y,w,h,scale,section] of [[0,0,1340,830,.72,'top'],[968,0,390,844,.73,'top'],[1256,0,390,844,.73,'labs'],[0,620,1340,1260,.72,'labs'],[968,620,1050,1100,.55,'instruments'],[968,1230,1020,545,.55,'faq']]){
+ const f=document.createElement('iframe')
+ f.width=w;f.height=h;f.style.cssText='left:'+x+'px;top:'+y+'px;transform:scale('+scale+')'
+ f.src='/#'+section
+ f.onload=()=>{
+  const doc=f.contentDocument
+  doc.querySelectorAll('img').forEach(el=>el.loading='eager')
+  const target=doc.getElementById(section)
+  setTimeout(()=>{
+    target.scrollIntoView({behavior:"instant"})
+    const slider=doc.querySelector('input[aria-label="Vibration percentage"]')
+    if(section==='instruments'&&slider){
+      Object.getOwnPropertyDescriptor(f.contentWindow.HTMLInputElement.prototype,'value').set.call(slider,96)
+      slider.dispatchEvent(new f.contentWindow.Event('input',{bubbles:true}))
+    }
+    if(section==='faq')doc.querySelector('details').open=true
+  },650)
+ }
+ document.body.appendChild(f)
+}
+</script>
