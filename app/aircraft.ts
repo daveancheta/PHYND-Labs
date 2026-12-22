@@ -29,6 +29,11 @@ export function aircraft(){
     const height=crown>0?crown*(1+.14*nose):crown;
     return new T.Vector3(x,y+r*height,.86*r*Math.sin(angle)*(1+.09*nose));
   }
+  // Use the same station and angular indices for the hull cutouts and well rims.
+  const bays=[
+    {first:72,last:86,arc:4,half:.18,floor:-.55},
+    {first:122,last:131,arc:8,half:.32,floor:-.52},
+  ];
   const vertices:number[]=[],faces:number[]=[],colors:number[]=[];
   const paintColor=new T.Color();
   for(let i=0;i<=160;i++){
@@ -44,7 +49,7 @@ export function aircraft(){
       paintColor.setHex(tone).multiplyScalar((.93+.07*crown)*(1-.48*grime));
       colors.push(...paintColor.toArray());
       const a=i*64+j,b=i*64+(j+1)%64;
-      if(i<160)faces.push(a,b,a+64,b,b+64,a+64);
+      if(i<160 && !bays.some(b=>i>=b.first && i<b.last && j>=32-b.arc && j<32+b.arc))faces.push(a,b,a+64,b,b+64,a+64);
     }
   }
   const hull=new T.BufferGeometry();
@@ -104,7 +109,7 @@ export function aircraft(){
     decals.add(new T.Mesh(patch,lettering));
   }
   const rivet=new T.SphereGeometry(.012,6,4);
-  for(const t of [.25,.41,.51,.75,.875]){
+  for(const t of [.25,.41,.55,.75,.875]){
     for(let i=0;i<32;i++){
       const stud=new T.Mesh(rivet.clone(),trim);
       stud.position.copy(skin(t+.004,i*Math.PI/16));
@@ -114,7 +119,7 @@ export function aircraft(){
   }
   for(const side of [-1,1]){
     seam(Array.from({length:31},(_,i)=>skin(.07+i*.025,side*1.48)));
-    for(const [start,end,angle] of [[.48,.63,2.68],[.65,.81,2.42],[.42,.55,.84]]){
+    for(const [start,end,angle] of [[.55,.63,2.68],[.65,.74,2.42],[.42,.55,.84]]){
       const edge=Array.from({length:15},(_,i)=>start+(end-start)*i/14);
       seam([...edge.map(t=>skin(t,side*angle)),
         ...edge.reverse().map(t=>skin(t,side*(angle+.43))),skin(start,side*angle)]);
@@ -424,7 +429,7 @@ export function aircraft(){
       oval(.66,.026*d,side*d,.32,.068,.049,panel);
     }
   }
-  for(const [x,y,h] of [[-.96,.48,.33],[1.23,.39,.23],[-2.85,-.44,-.24]]){
+  for(const [x,y,h] of [[-.96,.48,.33],[1.23,.39,.23],[1.65,-.35,-.24]]){
     foil(new V(x,y,0),new V(.12,h,0),.23,.087,.37);
   }
 
@@ -449,55 +454,94 @@ export function aircraft(){
   // Bay doors and independently pivoting wheel assemblies.
   const legs:Array<(progress:number)=>void>=[];
   const doors:Array<(progress:number)=>void>=[];
-  function bay(x:number,y:number,z:number,length:number,width:number){
-    const well=new T.Mesh(new T.BoxGeometry(length,.025,width),dark);
-    well.position.set(x,y,z);
-    gear.add(well);
+  const lining=new T.MeshStandardMaterial({color:0x293440,side:T.DoubleSide});
+  for(const {first,last,arc,half,floor} of bays){
+    const x0=skin(first/160,Math.PI).x;
+    const x1=skin(last/160,Math.PI).x;
+    const length=x1-x0;
+    const mid=(x0+x1)/2;
+    // Connect the actual curved opening to a straight door sill and recessed roof.
+    const rim:number[]=[],walls:number[]=[],indices:number[]=[];
+    function edge(i:number,j:number){
+      const p=skin(i/160,Math.PI+j*Math.PI/32);
+      const z=-half*j/arc;
+      const n=rim.length/3;
+      rim.push(p.x,p.y,p.z,p.x,floor,z);
+      walls.push(p.x,floor,z,p.x,.09,z);
+      if(n)indices.push(n-2,n-1,n,n,n-1,n+1);
+    }
+    for(let i=first;i<last;i++)edge(i,-arc);
+    for(let j=-arc;j<arc;j++)edge(last,j);
+    for(let i=last;i>first;i--)edge(i,arc);
+    for(let j=arc;j>=-arc;j--)edge(first,j);
+    for(const points of [rim,walls]){
+      const mesh=new T.BufferGeometry();
+      mesh.setAttribute("position",new T.Float32BufferAttribute(points,3));
+      mesh.setIndex(indices);
+      mesh.computeVertexNormals();
+      gear.add(new T.Mesh(mesh,points===rim?panel:lining));
+    }
+    const roof=new T.Mesh(new T.BoxGeometry(length,.02,half*2),lining);
+    roof.position.set(mid,.1,0);
+    gear.add(roof);
     for(const sign of [-1,1]){
       const hinge=new T.Group();
-      hinge.position.set(x,y-.02,z+sign*width/2);
-      const door=new T.Mesh(new T.BoxGeometry(length-.014,.028,width*.48),panel);
-      door.position.z=-sign*width*.25;
+      hinge.position.set(mid,floor-.015,sign*half);
+      const door=new T.Mesh(new T.BoxGeometry(length-.008,.022,half-.006),panel);
+      door.position.z=-sign*half*.5;
       hinge.add(door);
+      const inset=new T.Mesh(new T.BoxGeometry(length-.078,.009,half-.054),trim);
+      inset.position.set(0,.012,door.position.z);
+      hinge.add(inset);
       gear.add(hinge);
-      doors.push(p=>{hinge.rotation.x=-sign*p*(width>.5?2.55:1.67)});
+      doors.push(p=>{hinge.rotation.x=-sign*p*(half>.2?2.24:1.75)});
     }
   }
-  bay(-2.52,-.525,0,.99,.36);
-  bay(.56,-.455,0,1.52,.71);
 
-  function strut(a:T.Vector3,b:T.Vector3,r:number,m:T.Material){
-    const mid=a.clone().lerp(b,.5);
-    const rod=cylinder(mid.x,mid.y,mid.z,r,a.distanceTo(b),m);
-    rod.quaternion.setFromUnitVectors(new V(0,1,0),b.clone().sub(a).normalize());
+  // Keep the tires vertical. Lower the carriage through the bay before
+  // spreading the main legs, so reversing the motion follows the same path.
+  const up=new V(0,1,0);
+  function strut(radius:number,material:T.Material){
+    target=gear;
+    const rod=cylinder(0,0,0,radius,1,material);
+    const axis=new V();
+    return (a:T.Vector3,b:T.Vector3)=>{
+      rod.position.lerpVectors(a,b,.5);
+      axis.subVectors(b,a);
+      rod.scale.y=axis.length();
+      rod.quaternion.setFromUnitVectors(up,axis.normalize());
+    };
   }
   for(const side of [-1,0,1]){
-    const leg=new T.Group();
-    target=leg;
+    const wheel=new T.Group();
     const radius=side ? .235 : .176;
-    const hub=new V(side?.64:-2.67,-1.68+radius,side*1.22);
-    const top=new V(side?.28:-2.53,-.3,side*.21);
-    const knee=top.clone().lerp(hub,.69);
-    strut(top,knee,.068,panel);
-    const axle=hub.clone().add(new V(0,0,-(side||1)*.106));
-    strut(knee,axle,.036,steel);
-    strut(new V(top.x+.56,-.35,top.z),knee,.032,trim);
-    strut(hub.clone().add(new V(0,0,-.11)),hub.clone().add(new V(0,0,.11)),.045,steel);
+    const top=new V(side ? .72 : -2.83,.075,side ? side*.042 : -.102);
+    const knee=new V(),axle=new V(),brace=top.clone();
+    brace.x+=side ? -.34 : .17;
+    const piston=strut(.031,panel);
+    const lower=strut(.031,steel);
+    const support=strut(.026,trim);
+    target=wheel;
     const tire=new T.Mesh(new T.TorusGeometry(radius*.72,radius*.28,14,36),dark);
-    tire.position.copy(hub);
-    leg.add(tire);
-    cylinder(hub.x,hub.y,hub.z,radius*.49,.105,panel).rotation.x=Math.PI/2;
-    batch(leg);
-    for(const part of leg.children)part.position.copy(top).negate();
-    gear.add(leg);
-    const direction=hub.clone().sub(top).normalize();
-    const folded=new T.Quaternion().setFromUnitVectors(direction,new V(side?1:-1,0,0));
-    const upright=new T.Quaternion();
+    wheel.add(tire);
+    cylinder(0,0,0,radius*.49,.105,panel).rotation.x=Math.PI/2;
+    cylinder(0,0,0,.045,.222,steel).rotation.x=Math.PI/2;
+    gear.add(wheel);
     legs.push(p=>{
-      leg.visible=p>.001;
-      leg.quaternion.slerpQuaternions(folded,upright,p);
-      leg.position.copy(top);
-      leg.position.y+=.22*(1-p);
+      const spread=T.MathUtils.smootherstep(p,.51,1);
+      const drop=T.MathUtils.smoothstep(p,0,.68);
+      // Stowed wheels remain inside the well, behind the closed doors.
+      wheel.position.set(top.x+(side ? -.08 : .045)*spread,
+        -.19-(side ? .99 : .83)*drop-(side ? .265 : .484)*spread,
+        side*(.14+1.08*spread));
+      knee.copy(top);
+      knee.z+=side*.098*spread;
+      knee.y-=.14+.66*drop+.105*spread;
+      axle.copy(wheel.position);
+      axle.z-=(side||1)*.102;
+      piston(top,knee);
+      support(brace,knee);
+      lower(knee,axle);
     });
   }
   batch(body);
@@ -559,11 +603,11 @@ export function aircraft(){
   function update(time:number,dt:number,playing:boolean){
     const delta=Number(deployed)-progress;
     progress+=Math.sign(delta)*Math.min(Math.abs(delta),dt/2.2);
-    const open=T.MathUtils.smoothstep(progress,0,.25);
-    const down=T.MathUtils.smoothstep(progress,.23,1);
+    const open=T.MathUtils.smootherstep(progress,0,.27);
+    const down=T.MathUtils.clamp((progress-.28)/.72,0,1);
     for(const door of doors)door(open);
     for(const leg of legs)leg(down);
-    for(const control of controls)control(time,down);
+    for(const control of controls)control(time,T.MathUtils.smoothstep(down,0,1));
     blur.visible=playing;
     for(const blade of blades)blade.visible=!playing;
     const phase=time%1.65;
