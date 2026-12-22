@@ -1,25 +1,34 @@
-﻿.simHead {
-  height: 68px;
+.simHead {
+  height: 64px;
   padding: 0 clamp(16px, 2.6vw, 48px);
   border-color: #ffffff24;
+  background: #0a1927;
 }
 #simulation {
   --line: #ffffff24;
   --quiet: #b7c9d9;
+  --edge: clamp(18px, 2.25vw, 38px);
+  --glass: #091722d9;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) clamp(300px, 23vw, 380px);
-  min-height: calc(100svh - 68px);
+  grid-template-columns: minmax(0, 1fr) clamp(294px, 22vw, 370px);
+  height: calc(100svh - 64px);
+  min-height: 530px;
   background: #0d2030;
   font-size: 14px;
+  color-scheme: dark;
+  font-variant-numeric: tabular-nums;
 }
 #simulation :focus-visible { outline: 3px solid #ffab75; outline-offset: 3px; }
-#simulation :disabled { opacity: .65; cursor: wait; }
+#simulation :disabled { opacity: .59; cursor: default; }
+#simulation fieldset { border: none; min-width:0; margin:0; }
+#simulation button:not(:disabled):hover,
+#simulation select:enabled:hover { border-color: #ffffffab; filter: brightness(1.13); }
 .viewer { display: flex; flex-direction: column; min-width: 0; }
 .stage {
   flex: 1;
   position: relative;
   isolation: isolate;
-  min-height: 420px;
+  overflow: hidden;
   background: #162b40;
 }
 .stage canvas, .stage::after, .loading {
@@ -33,30 +42,26 @@
 .stage::after {
   content: "";
   pointer-events: none;
-  background: linear-gradient(#041422a6, transparent 24%, transparent 80%, #04142299);
+  background: linear-gradient(#04142296, transparent 23%, transparent 73%, #041422ba);
 }
 .loading { display: grid; place-items: center; padding: 24px; text-align: center; }
-.flightTitle, .expandView, .viewHint { position: absolute; z-index: 1; }
-.flightTitle, .viewHint { left: clamp(18px, 2.5vw, 48px); pointer-events: none; text-shadow: 0 1px 6px #081623; }
-.flightTitle { top: 24px; }
-.flightTitle h1 { font-size: clamp(26px, 2.7vw, 48px); font-weight: 560; letter-spacing: -.05em; }
-.flightTitle span { display:flex; gap: 8px; align-items:center; margin-top:5px; font-weight: 550; }
+.flightTitle, .displayControls, .flightStrip { position: absolute; z-index: 1; }
+.flightTitle { top: var(--edge); left:var(--edge); pointer-events:none; text-shadow: 0 1px 6px #08162380; }
+.flightTitle h1 { font-size: clamp(24px, 2.2vw, 38px); line-height:1.15; font-weight: 560; letter-spacing: -.045em; }
+.flightTitle span { display:flex; gap: 8px; align-items:center; margin-top:6px; font-weight: 550; font-size:13px; }
 .flightTitle span::before { content:""; width:8px; height:8px; border-radius:50%; background:#83eac5; box-shadow:0 0 0 3px #05172550; }
 .flightTitle [data-paused=true]::before { background: var(--orange); }
-.expandView { top: 24px; right: 22px; background:#0b1b2cbf; display:grid; place-items:center; }
-.viewHint { bottom: 20px; right: 16px; font-size: 14px; }
-.viewBar, .tools, .cameraPicker { display: flex; align-items: center; gap: 8px; }
-.viewBar {
-  min-width: 0;
-  justify-content: space-between;
-  border: none;
-  border-top: 1px solid var(--line);
-  margin: 0;
-  padding: 16px clamp(14px, 2vw, 36px);
-  background: #091926;
+.displayControls, .illumination, .rangeActions, .tools, .cameraPicker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
-.cameraPicker, .configuration { color: var(--quiet); }
-#simulation select, .tools button, .expandView {
+.displayControls { top:var(--edge); right:var(--edge); }
+#simulation select, .displayControls button, .rangeActions button, .tools button {
+  display: flex;
+  justify-content:center;
+  align-items:center;
+  gap:7px;
   min-width: 42px;
   min-height: 42px;
   border: 1px solid var(--line);
@@ -64,88 +69,187 @@
   font: inherit;
   color: white;
   cursor: pointer;
+  background: var(--glass);
 }
-#simulation select, .tools button { padding: 0 12px; background: #182f42; }
-.tools button[aria-label] { font-size: 20px; }
-.tools .playback { color: #091926; background: var(--orange); font-weight: 650; min-width: 92px; }
-#simulation button:hover, #simulation select:hover { border-color: #ffffffab; filter: brightness(1.12); }
+#simulation select, .rangeActions button, .thermal, .tools button:has(span) { padding:0 12px; }
+#simulation select, .tools button { background: #192f42; }
+#simulation svg { width:18px; height:18px; flex:none; }
+.illumination {
+  border-radius:8px;
+  gap:1px;
+  padding:3px;
+  background:var(--glass);
+  border:1px solid var(--line);
+}
+.illumination button { min-height:34px; padding:0 10px; background:transparent; border-color:transparent; }
+.illumination button[aria-pressed=true], .thermal[aria-pressed=true] { background:#e9f0f4; color:#0a1927; }
+.flightStrip {
+  bottom:var(--edge);
+  left:var(--edge);
+  right:var(--edge);
+  display:flex;
+  align-items:end;
+  justify-content:space-between;
+  gap:14px;
+  pointer-events:none;
+}
+.flightData {
+  display:flex;
+  margin:0;
+  gap:0;
+  color:white;
+  text-shadow:0 1px 5px #0519259c;
+}
+.flightData div { padding:0 clamp(12px,1.4vw,26px); border-left:1px solid #ffffff66; }
+.flightData div:first-child { border:0; padding-left:0; }
+.flightData dt { font-size:13px; font-weight:500; color:#e1edf2; }
+.flightData dd { margin-top:3px; font-size:clamp(21px,1.72vw,31px); font-weight:570; letter-spacing:-.035em; line-height:1.2; }
+.flightData small { font-size:14px; letter-spacing:0; font-weight:450; }
+.rangeActions { pointer-events:auto; }
+.rangeActions .runTake { color: #171e25; background:var(--orange); font-weight:650; min-width:110px; }
+.takeProgress, .propNote {
+  font-size:12px;
+  text-shadow:0 1px 5px #051925;
+  max-width:160px;
+  font-weight:550;
+}
+.takeProgress progress { display:block; width:125px; height:8px; margin-top:4px; accent-color:var(--orange); }
+.viewBar {
+  display:grid;
+  grid-template-columns: auto auto 1fr;
+  align-items:center;
+  gap:18px;
+  padding: 17px var(--edge);
+  background: #091926;
+}
+.cameraPicker, .configuration { color:var(--quiet); }
+.cameraPicker { gap:10px; }
+.cameraPicker select { width:143px; }
+.tools .playback { min-width: 96px; }
+.viewHint { font-size:13px; color:var(--quiet); line-height:1.45; text-align:right; }
 .settings {
-  border-left: 1px solid var(--line);
-  padding: clamp(18px, 1.8vw, 32px);
+  border-left:1px solid var(--line);
+  padding:var(--edge) clamp(18px,1.6vw,28px);
+  overflow-y:auto;
+  scrollbar-width:thin;
+  scrollbar-color:#476073 transparent;
 }
-.settings h2 { font-size: 19px; letter-spacing: -.025em; font-weight: 560; margin-bottom: 16px; }
+.settings h2 { font-size:18px; letter-spacing:-.025em; font-weight:560; margin-bottom:14px; }
 .lands {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0,1fr));
-  gap: 10px;
-  padding-bottom: 24px;
-  border-bottom: 1px solid var(--line);
-  margin-bottom: 22px;
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:8px;
+  padding-bottom:clamp(15px,2.5vh,26px);
+  border-bottom:1px solid var(--line);
+  margin-bottom:clamp(15px,2.5vh,26px);
 }
 .lands button {
+  min-height:clamp(60px,9vh,102px);
   position: relative;
-  text-align: left;
-  border: 2px solid transparent;
-  background: #1a3245;
-  border-radius: 8px;
-  padding-bottom: 8px;
-  text-indent: 9px;
-  font-size: 13px;
-  font-weight: 550;
-  overflow: hidden;
+  isolation:isolate;
+  text-align:left;
+  display:flex;
+  align-items:end;
+  padding:9px;
+  border:2px solid transparent;
+  background:#1a3245;
+  border-radius:8px;
+  font-size:13px;
+  font-weight:550;
+  overflow:hidden;
+  text-shadow:0 1px 4px #000;
 }
-.lands span { display: block; background-size: cover; background-position:center; height: clamp(56px, 8vh, 98px); margin-bottom: 8px; }
-.lands button[aria-pressed=true] { border-color: var(--orange); }
+.lands .rangeCard { grid-column:1/-1; }
+.lands span, .lands span::before {
+  position:absolute;
+  inset:0;
+  z-index:-1;
+  background-size:cover;
+  background-position:center;
+}
+.lands span::before {content:""; background:linear-gradient(transparent 8%,#031625bf); }
+.lands button[aria-pressed=true] { border-color:var(--orange); }
 .lands button[aria-pressed=true]::after {
-  content: "✓";
-  position: absolute;
-  top: 6px;
-  right: 6px;
-  background: var(--orange);
-  color: #071421;
-  width: 20px;
-  line-height: 20px;
-  text-align: center;
-  text-indent: 0;
-  border-radius: 50%;
+  content:"✓";
+  position:absolute;
+  top:6px;
+  right:6px;
+  background:var(--orange);
+  color:#071421;
+  text-shadow:none;
+  width:19px;
+  line-height:19px;
+  text-align:center;
+  border-radius:50%;
 }
-.configuration, .configuration label { display: grid; gap: 9px; min-width:0; }
-.configuration { gap: 18px; }
-.configuration select { width: 100%; text-overflow: ellipsis; }
-.configuration label:first-child { grid-template-columns: 1fr auto; }
-.configuration input[type=range] { grid-area: 2 / 1 / 3 / 3; width:100%; margin: 0; cursor: pointer; accent-color: var(--orange); }
-.configuration output { color: var(--orange); font-variant-numeric: tabular-nums; }
-.configuration label:last-child { display: flex; align-items: center; justify-content: space-between; cursor: pointer; }
+.configuration, .configuration label { display:grid; gap:8px; min-width:0; }
+.configuration { gap:clamp(12px,1.9vh,20px); padding:0; }
+.configuration select { width:100%; text-overflow:ellipsis; }
+.configuration label:first-child { grid-template-columns:1fr auto; }
+.configuration input[type=range] { grid-area: 2 / 1 / 3 / 3; width:100%; margin:0; cursor:pointer; accent-color:var(--orange); }
+.configuration output { color:var(--orange); min-width:4ch; text-align:right; }
+.configuration label:last-child { display:flex; align-items:center; justify-content:space-between; cursor:pointer; }
 .configuration input[type=checkbox] {
-  order: 1; appearance: none; margin: 0; cursor: pointer;
-  width: 44px; height: 24px; border-radius: 12px; background: #445b6e; padding: 3px;
+  order:1; appearance:none; margin:0; cursor:pointer;
+  width:44px; height:24px; border-radius:12px; background:#445b6e; padding:3px;
 }
 .configuration input[type=checkbox]::before { content:""; display:block; width:18px; height:18px; background:white; border-radius:50%; }
-.configuration input:checked { background: var(--orange); }
+.configuration input:checked { background:var(--orange); }
 .configuration input:checked::before { transform:translateX(20px); background:#091926; }
-#simulation.focused { position:fixed; inset:0; z-index:100; display:flex; overflow:auto; }
+body:has(#simulation.focused) {overflow:hidden;}
+#simulation.focused { position:fixed; inset:0; z-index:100; display:flex; height:100dvh; min-height:0; overflow:auto; }
 .focused .viewer { width:100%; }
 .focused .settings { display:none; }
-.focused .stage { min-height: 180px; }
-@media(max-width: 950px) {
-  #simulation { grid-template-columns: 100%; }
-  .stage { min-height: 54svh; }
-  .lands { grid-template-columns: repeat(4,minmax(0,1fr)); }
-  .configuration { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.focused .stage { min-height:225px; }
+@media(min-width:951px) and (max-width:1160px){
+  .viewHint { display:none; }
+  .viewBar { grid-template-columns:auto auto; justify-content:space-between; }
+}
+@media(max-width:950px){
+  #simulation { height:auto; grid-template-columns:100%; }
+  .stage { min-height:56svh; }
+  .lands { grid-template-columns:repeat(4,minmax(0,1fr)); }
+  .configuration { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .settings { border-left:none; }
 }
-@media(max-width: 600px) {
-  .simHead { height:60px; gap:10px; font-size:12px; }
-  .viewBar { flex-wrap: wrap; padding:10px 14px; }
-  .cameraPicker, .tools { width:100%; justify-content:space-between; }
-  .cameraPicker select { flex:1; }
-  .tools button { flex:1; white-space:nowrap; }
-  .tools .playback { min-width:80px; }
+@media(max-width:780px){
+  .viewHint, .cameraPicker svg { display:none; }
+  .viewBar { grid-template-columns:auto auto; justify-content:space-between; }
+  .thermal span { display:none; }
+  .thermal { padding:0; }
+}
+@media(max-width:600px){
+  .simHead {height:60px; gap:10px; font-size:12px;}
+  .stage { min-height:max(430px,60svh); }
+  .viewBar { padding:10px 14px; gap:8px; }
+  .tools,.displayControls { gap:5px; }
+  .tools .playback { min-width:38px; font-size:0; gap:0; }
+  .tools button { min-width:36px; min-height:40px; }
+  .tools button:has(span) { padding:0; }
+  .tools span, .illumination svg { display:none; }
+  .cameraPicker select {width:122px;}
+  .illumination button { padding:0 6px; font-size:12px; }
   .lands { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .configuration { grid-template-columns:1fr; }
-  .viewHint { font-size:12px; bottom:12px; }
-  .flightTitle,.expandView { top:14px; }
+  .flightTitle h1 {font-size:19px;}
+  .flightTitle span {font-size:12px;}
+  .displayControls {right:12px; top:12px;}
+  .displayControls>button { min-width:35px; }
+  .flightStrip { flex-direction:column; align-items:center; gap:13px; }
+  .flightData div:last-child {padding-right:0;}
+  .flightData dt {font-size:12px;}
 }
-@media(min-width:951px) and (max-width:1080px) {
-  .cameraPicker span { display:none; }
+@media(max-width:365px){
+  .flightTitle {left:10px;}
+  .flightTitle h1 {font-size:16px;}
+  .viewBar {padding-inline:7px;}
+  .cameraPicker select {width:118px;}
+  .displayControls {right:7px;gap:3px;}
+  .displayControls>button {min-width:32px;}
+}
+@media(max-height:480px) and (orientation:landscape){
+  #simulation.focused .stage {min-height:220px;}
+  .flightTitle h1 {font-size:18px;}
+  .flightData dd {font-size:20px;}
+  .viewBar {padding:6px 14px;}
 }

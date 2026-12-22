@@ -1,14 +1,17 @@
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { airframePaint, rotorSweep } from "./aircraftFinish";
+
 export function aircraft(){
   const body = new T.Group();
   const turret=new T.Group();
   const gear=new T.Group();
   const missiles=new T.Group();
+  const filmProp=new T.Group();
   const extra=new T.Group();
   const stores=Array.from({length:4},()=>new T.Group());
   let target=body;
-  const silver = new T.MeshStandardMaterial({color:0xbac3cb, metalness:.06, roughness:.84,side:T.DoubleSide});
+  const silver = new T.MeshStandardMaterial({color:0xaeb9c4, metalness:.13, roughness:.69,side:T.DoubleSide});
   const dark = new T.MeshStandardMaterial({color:0x242f3a});
   const glass = new T.MeshPhysicalMaterial({color:0x103d51,roughness:.11,clearcoat:1,clearcoatRoughness:.05});
   function oval(x:number,y:number,z:number,a:number,b:number,c:number,material:T.Material=silver){
@@ -25,109 +28,76 @@ export function aircraft(){
   function skin(t:number,angle:number){
     const {x,y,z:r}=curve.getPoint(t);
     const crown=Math.cos(angle);
-    const nose=Math.exp(-(((x+3.35)/1.27)**2));
-    const height=crown>0?crown*(1+.14*nose):crown;
-    return new T.Vector3(x,y+r*height,.86*r*Math.sin(angle)*(1+.09*nose));
+    const nose=Math.exp(-(((x+3.64)/1.45)**2));
+    const chine=y-r*(.15+.28*nose);
+    const crownY=y+r*(1+.025*nose);
+    const flat=-crown*(1+.39*(1+crown));
+    const level=crown>=0
+      ? T.MathUtils.lerp(chine,crownY,crown)
+      : T.MathUtils.lerp(chine,y-r,flat);
+    const width=.89*r*(1+.05*nose)*(1+Math.min(0,crown)*.12);
+    return new T.Vector3(x,level-.091*Math.exp(-(((x+5)/.35)**2)),width*Math.sin(angle));
   }
   // Use the same station and angular indices for the hull cutouts and well rims.
   const bays=[
     {first:72,last:86,arc:4,half:.18,floor:-.55},
     {first:122,last:131,arc:8,half:.32,floor:-.52},
   ];
-  const vertices:number[]=[],faces:number[]=[],colors:number[]=[];
+  const vertices:number[]=[],faces:number[]=[],colors:number[]=[],wrap:number[]=[];
   const paintColor=new T.Color();
   for(let i=0;i<=160;i++){
     const t=i/160;
-    for(let j=0;j<64;j++){
+    for(let j=0;j<=64;j++){
       const angle=j*Math.PI/32;
       const p=skin(t,angle);
       vertices.push(...p.toArray());
+      wrap.push((p.x+5)/9.5,1-j/64);
       const crown=Math.cos(angle);
       const radome=p.x< -2.18 && crown>.2;
-      const tone=radome?0xb4bfc8:0xa9b5c0;
+      const tone=radome?0xc2c9d0:0xb6c1cb;
       const grime=Math.exp(-(((p.x-3.78)/.55)**2+((p.y-.18)/.19)**2));
       paintColor.setHex(tone).multiplyScalar((.93+.07*crown)*(1-.48*grime));
       colors.push(...paintColor.toArray());
-      const a=i*64+j,b=i*64+(j+1)%64;
-      if(i<160 && !bays.some(b=>i>=b.first && i<b.last && j>=32-b.arc && j<32+b.arc))faces.push(a,b,a+64,b,b+64,a+64);
+      const a=i*65+j,b=a+1;
+      if(i<160 && j<64 && !bays.some(b=>i>=b.first && i<b.last && j>=32-b.arc && j<32+b.arc)){
+        faces.push(a,b,a+65,b,b+65,a+65);
+      }
     }
   }
   const hull=new T.BufferGeometry();
   hull.setAttribute("position",new T.Float32BufferAttribute(vertices,3));
   hull.setAttribute("color",new T.Float32BufferAttribute(colors,3));
+  hull.setAttribute("uv",new T.Float32BufferAttribute(wrap,2));
   hull.setIndex(faces);
   hull.computeVertexNormals();
+  // The two edges of the paint map meet at the spine.
+  const normal=hull.attributes.normal;
+  for(let i=0;i<normal.count;i+=65){
+    normal.setXYZ(i,normal.getX(i),normal.getY(i),0);
+    normal.setXYZ(i+64,normal.getX(i),normal.getY(i),0);
+  }
   const skinPaint=silver.clone();
   skinPaint.vertexColors=true;
   skinPaint.color.set(0xffffff);
-  skinPaint.roughness=.61;
+  skinPaint.roughness=.68;
+  skinPaint.map=airframePaint();
+  skinPaint.roughnessMap=skinPaint.map;
   body.add(new T.Mesh(hull,skinPaint));
 
   const trim = new T.MeshStandardMaterial({color:0x687582,side:T.DoubleSide});
   const panel = new T.MeshStandardMaterial({color:0x98a5b0,side:T.DoubleSide});
-  const steel = new T.MeshStandardMaterial({color:0x756e68,metalness:.55});
+  const steel = new T.MeshStandardMaterial({color:0x918e88,metalness:.69,roughness:.4});
   const yellow = new T.MeshStandardMaterial({color:0xffbc37});
   const V = T.Vector3;
-  function seam(points:T.Vector3[],radius=.008,material:T.Material=trim){
-    body.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points),
-      points.length*2,radius,5,false),material));
-  }
   function cylinder(x:number,y:number,z:number,r:number,length:number,m:T.Material){
     const part=new T.Mesh(new T.CylinderGeometry(r,r,length,32),m);
     part.position.set(x,y,z);
     target.add(part);
     return part;
   }
-  // The stencil follows the curved shell on both sides, with readable lettering.
-  const stencil=document.createElement("canvas");
-  stencil.width=512;
-  stencil.height=128;
-  const ink=stencil.getContext("2d")!;
-  ink.fillStyle="#35404a";
-  ink.font="bold 70px monospace";
-  ink.fillText("PL 09-024",14,81);
-  ink.fillRect(18,96,380,5);
-  ink.fillStyle="#b87532";
-  ink.fillRect(420,29,63,70);
-  ink.fillStyle="#303a43";
-  ink.fillRect(446,38,10,33);
-  ink.fillRect(446,78,10,10);
-  const stencilMap=new T.CanvasTexture(stencil);
-  stencilMap.colorSpace=T.SRGBColorSpace;
-  stencilMap.anisotropy=4;
-  const lettering=new T.MeshStandardMaterial({map:stencilMap,alphaTest:.35,side:T.DoubleSide,
-    polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
-  const decals=new T.Group();
-  for(const side of [-1,1]){
-    const patch=new T.PlaneGeometry(1,1,20,8);
-    const {position,uv}=patch.attributes;
-    for(let i=0;i<position.count;i++){
-      const p=skin(.329+side*.086*(uv.getX(i)-.5),side*(1.19-.29*(uv.getY(i)-.5)));
-      position.setXYZ(i,p.x,p.y,p.z+side*.002);
-    }
-    patch.computeVertexNormals();
-    decals.add(new T.Mesh(patch,lettering));
-  }
-  const rivet=new T.SphereGeometry(.012,6,4);
-  for(const t of [.25,.41,.55,.75,.875]){
-    for(let i=0;i<32;i++){
-      const stud=new T.Mesh(rivet.clone(),trim);
-      stud.position.copy(skin(t+.004,i*Math.PI/16));
-      body.add(stud);
-    }
-    seam(Array.from({length:41},(_,i)=>skin(t,i*Math.PI/20)));
-  }
-  for(const side of [-1,1]){
-    seam(Array.from({length:31},(_,i)=>skin(.07+i*.025,side*1.48)));
-    for(const [start,end,angle] of [[.55,.63,2.68],[.65,.74,2.42],[.42,.55,.84]]){
-      const edge=Array.from({length:15},(_,i)=>start+(end-start)*i/14);
-      seam([...edge.map(t=>skin(t,side*angle)),
-        ...edge.reverse().map(t=>skin(t,side*(angle+.43))),skin(start,side*angle)]);
-    }
-  }
   // Nose probe, chin gimbal and optical windows.
-  oval(-4.97,0,0,.22,.062,.062,trim);
-  oval(-5.32,0,0,.42,.018,.018,steel);
+  oval(-4.97,-.093,0,.22,.046,.046,trim);
+  oval(-5.32,-.093,0,.42,.013,.013,steel);
   cylinder(-3.81,-.45,0,.35,.18,trim);
   cylinder(-3.81,-.53,0,.38,.09,panel);
   target=turret;
@@ -174,7 +144,7 @@ export function aircraft(){
     canvas.height=tail?1024:2048;
     const ctx=canvas.getContext("2d")!;
     const h=canvas.height;
-    ctx.fillStyle="#bcc5cd";
+    ctx.fillStyle="#b2bdc7";
     ctx.fillRect(0,0,512,h);
     const wear=ctx.createLinearGradient(0,0,512,0);
     wear.addColorStop(0,"#48556688");
@@ -211,7 +181,9 @@ export function aircraft(){
     ctx.textAlign="center";
     const center=reverse?295:217;
     if(tail){
-      ctx.fillRect(0,35,512,18);
+      ctx.fillStyle="#455d76";
+      ctx.fillRect(0,20,512,35);
+      ctx.fillStyle="#313e49";
       ctx.font="bold 68px monospace";
       ctx.fillText("PL",center,250);
       ctx.font="bold 48px monospace";
@@ -420,7 +392,13 @@ export function aircraft(){
         cylinder(0,y-.41,z,.055,.58,trim).rotation.x=Math.PI/2;
         for(const offset of [-.26,.26]){
           oval(0,y-.45,z+offset,.49,.05,.048,trim);
-          missile(y-.58,z+offset);
+          if(side===1 && distance===2.94 && offset>0){
+            // Keep this display prop separate for the scripted cutaway.
+            target=filmProp;
+            missile(0,0);
+            filmProp.position.set(0,y-.58,z+offset);
+            target=missiles;
+          }else missile(y-.58,z+offset);
         }
       }
       target=body;
@@ -441,7 +419,7 @@ export function aircraft(){
     group.traverse(mesh=>{
       if(!(mesh instanceof T.Mesh)) return;
       const geometry=mesh.geometry as T.BufferGeometry;
-      geometry.deleteAttribute("uv");
+      if(!mesh.material.map)geometry.deleteAttribute("uv");
       geometry.applyMatrix4(new T.Matrix4().multiplyMatrices(inverse,mesh.matrixWorld));
       if(!batches.has(mesh.material)) batches.set(mesh.material,[]);
       batches.get(mesh.material)!.push(geometry);
@@ -545,11 +523,13 @@ export function aircraft(){
     });
   }
   batch(body);
-  body.add(gear,decals,...surfaces);
+  body.add(gear,...surfaces);
   for(const group of [prop,turret,missiles,extra,...stores]){
     batch(group);
     body.add(group);
   }
+  batch(filmProp);
+  missiles.add(filmProp);
   turret.position.set(-3.81,-.68,0);
   for(const part of turret.children) part.position.copy(turret.position).negate();
 
@@ -564,30 +544,7 @@ export function aircraft(){
 
   // Integrate three blade sweeps into one translucent rotor disc. The fast
   // edges stay faint so a low frame rate cannot make the prop spin backwards.
-  const rotorCanvas=document.createElement("canvas");
-  rotorCanvas.width=rotorCanvas.height=512;
-  const brush=rotorCanvas.getContext("2d")!;
-  brush.translate(256,256);
-  const radial=brush.createRadialGradient(0,0,22,0,0,256);
-  radial.addColorStop(0,"#1a232e80");
-  radial.addColorStop(.25,"#26344742");
-  radial.addColorStop(.88,"#232a351d");
-  radial.addColorStop(.94,"#ffce6921");
-  radial.addColorStop(1,"#ffce6900");
-  brush.fillStyle=radial;
-  brush.fillRect(-256,-256,512,512);
-  for(let i=0;i<3;i++){
-    brush.rotate(Math.PI*2/3);
-    for(let j=0;j<28;j++){
-      brush.beginPath();
-      brush.moveTo(0,0);
-      brush.arc(0,0,247,-j*.042,.05);
-      brush.fillStyle="rgba(25,34,46,0.004)";
-      brush.fill();
-    }
-  }
-  const sweep=new T.CanvasTexture(rotorCanvas);
-  sweep.colorSpace=T.SRGBColorSpace;
+  const sweep=rotorSweep();
   const blur=new T.Mesh(new T.PlaneGeometry(3.22,3.22),
     new T.MeshBasicMaterial({map:sweep,side:T.DoubleSide,transparent:true,
       depthWrite:false,forceSinglePass:true}));
@@ -600,11 +557,12 @@ export function aircraft(){
     deployed=down;
     if(instant)progress=Number(down);
   }
-  function update(time:number,dt:number,playing:boolean){
+  function update(time:number,dt:number,playing:boolean,recordedGear?:number){
     const delta=Number(deployed)-progress;
     progress+=Math.sign(delta)*Math.min(Math.abs(delta),dt/2.2);
-    const open=T.MathUtils.smootherstep(progress,0,.27);
-    const down=T.MathUtils.clamp((progress-.28)/.72,0,1);
+    const pose=recordedGear ?? progress;
+    const open=T.MathUtils.smootherstep(pose,0,.27);
+    const down=T.MathUtils.clamp((pose-.28)/.72,0,1);
     for(const door of doors)door(open);
     for(const leg of legs)leg(down);
     for(const control of controls)control(time,T.MathUtils.smoothstep(down,0,1));
@@ -613,11 +571,11 @@ export function aircraft(){
     const phase=time%1.65;
     const flash=(at:number)=>Math.exp(-(((phase-at)/.055)**2));
     for(const light of lights)light.opacity=.49+.51*(flash(.12)+flash(.34));
-    return progress;
+    return pose;
   }
   function setExtended(extended:boolean){
     for(const wing of wings)wing.scale.z=extended?1.2:1;
   }
   update(0,0,false);
-  return {body,prop,turret,setGear,setExtended,update,loadout};
+  return {body,prop,turret,filmProp,setGear,setExtended,update,loadout};
 }

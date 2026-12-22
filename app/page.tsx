@@ -4,12 +4,7 @@ import Link from "next/link";
 import { Brand, Arrow } from "./Brand";
 import { Sound } from "./Sound";
 
-const landscapes = [
-  ["Suburbs", "Fly over pitched roofs, tree-lined streets and small neighborhood parks."],
-  ["Town center", "Follow the main street past houses and low-rise apartment blocks."],
-  ["Downtown", "Look down between taller buildings and watch the avenues pass below."],
-  ["Air base", "Fly along the runway past military hangars, parked aircraft and the control tower."],
-];
+import { environments, RANGE } from "./environments";
 const questions = [
   [
     "Can I pilot the MQ-9?",
@@ -25,7 +20,7 @@ const questions = [
   ],
   [
     "Are the landscapes based on real places?",
-    "All four locations are fictional. The simulator generates each street grid, building and park in 3D.",
+    "All five locations are fictional. The simulator generates the neighborhoods and the uninhabited desert range in 3D.",
   ],
   [
     "Do I need an account?",
@@ -92,7 +87,7 @@ export default function Home() {
               pull away until the shape of the valley comes into focus.
             </p>
             <p>
-              Our first project pairs a model of the MQ-9 Reaper with four
+              Our first project pairs a model of the MQ-9 Reaper with five
               landscapes. The aircraft follows a steady path while you move the
               camera. Hold the same angle, change the terrain, and see how the
               ground shapes your sense of speed.
@@ -138,12 +133,12 @@ export default function Home() {
         <div className="label">Environments</div>
         <h2>Choose your environment</h2>
         <p>
-          Start a flight in any of our four virtual environments. Switch
+          Start a flight in any of our five virtual environments. Switch
           between them mid-flight to compare the view.
         </p>
         <div className="gallery">
-          {landscapes.map(([name, copy], i) => (
-            <Link prefetch={false} href={"/simulator?terrain=" + i} key={name}>
+          {environments.map(([name, copy], i) => (
+            <Link prefetch={false} className={i === RANGE ? "desertFeature" : undefined} href={"/simulator?terrain=" + i} key={name}>
               <div
                 className="photo"
                 style={{ backgroundImage: "url(/district" + i + ".webp)" }}

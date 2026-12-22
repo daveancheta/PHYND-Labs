@@ -1,0 +1,12 @@
+CC0 environment assets from Poly Haven (https://polyhaven.com/license)
+
+day.webp — Kloofendal 48d Partly Cloudy (Pure Sky)
+https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky
+
+dusk.webp — Industrial Sunset (Pure Sky)
+https://polyhaven.com/a/industrial_sunset_puresky
+
+trail.webp and trail-n.webp — Rocky Trail 02, Amal Kumar
+https://polyhaven.com/a/rocky_trail_02
+
+The sky panoramas were tone mapped and the textures were encoded as WebP for local playback.

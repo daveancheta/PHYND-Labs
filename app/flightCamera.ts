@@ -22,6 +22,12 @@ export function flightCamera(
   let pass = -1;
   let eyeHeight = 0;
   const aim = new T.Vector3();
+  const saved = new T.PerspectiveCamera();
+  let directing = false;
+  let orbitAspect = 1;
+  function framing(aspect=camera.aspect){
+    return spanScale * Math.max(17, 5.4 + 24 / aspect);
+  }
   const clamp = T.MathUtils.clamp;
 
   function reset() {
@@ -34,13 +40,14 @@ export function flightCamera(
     depression = .64;
     camera.up.set(0, 1, 0);
     if (mode === "Orbit") {
-      camera.position.set(-18, 10, 14).setLength(spanScale * Math.max(20, 6 + 26 / camera.aspect));
+      camera.position.set(-16.4, 2.20, 15.4).setLength(framing());
+      orbitAspect = camera.aspect;
       orbitRadius = camera.position.length();
       controls.update();
     }
   }
 
-  function update(dt: number, elapsed: number, distance: number) {
+  function update(dt: number, elapsed: number, distance: number, pad?:T.Vector3) {
     time += dt;
     travel += distance;
     const aspect = camera.aspect;
@@ -52,11 +59,22 @@ export function flightCamera(
     turret.rotation.y = yaw;
     let fov = 39;
     switch (mode) {
-      case "Orbit":
+      case "Orbit": {
         camera.position.setLength(T.MathUtils.damp(camera.position.length(), orbitRadius, 12, dt || 1));
         controls.maxPolarAngle = Math.acos(-Math.min(.95, 10 / camera.position.length()));
         controls.update();
+        // The near wing occupies more of the image in a three-quarter view.
+        // Split the angle between the two tips without moving the orbit pivot.
+        const {x,z} = camera.position;
+        const radius = camera.position.length();
+        const half = 10 * spanScale;
+        const across = -x * half / Math.max(.001, Math.hypot(x,z));
+        const depth = z * half / radius;
+        const angle = (Math.atan2(across,radius-depth) - Math.atan2(across,radius+depth))*.5;
+        const framingWeight = T.MathUtils.smoothstep(radius/half,1.12,1.86);
+        camera.rotateY(-angle * framingWeight * .94);
         break;
+      }
       case "Chase":
         camera.position.set(1, .26, 0).setLength(radius).add(center);
         camera.up.set(0, Math.cos(body.rotation.x * .35), Math.sin(body.rotation.x * .35));
@@ -103,6 +121,13 @@ export function flightCamera(
         camera.lookAt(direction.add(camera.position));
         break;
       }
+      case "Range": {
+        const angle = time*.12+.41;
+        const pullback = Math.max(28,23/aspect);
+        camera.position.set(Math.cos(angle)*pullback,12,Math.sin(angle)*pullback).add(pad ?? center);
+        camera.lookAt(aim.copy(pad ?? center).setY((pad ?? center).y+2));
+        break;
+      }
       case "First-person":
         fov = 74;
         camera.position.set(-5.8, .18, 0);
@@ -118,6 +143,7 @@ export function flightCamera(
     }
   }
 
+  reset();
   return {
     update, reset,
     select(value: CameraMode) {
@@ -126,7 +152,32 @@ export function flightCamera(
       reset();
     },
     terrainChanged() { pass = -1; },
-    resize() { if (mode === "Orbit") reset(); },
+    resize() {
+      if(mode!=="Orbit" || directing)return;
+      const ratio = framing(camera.aspect)/framing(orbitAspect);
+      orbitAspect = camera.aspect;
+      orbitRadius = clamp(orbitRadius*ratio,6,130);
+      camera.position.setLength(orbitRadius);
+    },
+    beginTake(){
+      saved.copy(camera);
+      directing=true;
+      controls.enabled=false;
+    },
+    endTake(){
+      if(!directing)return;
+      directing=false;
+      const aspect=camera.aspect;
+      camera.copy(saved);
+      camera.aspect=aspect;
+      camera.updateProjectionMatrix();
+      controls.enabled=mode==="Orbit";
+      if(controls.enabled){
+        orbitRadius = clamp(orbitRadius*framing(aspect)/framing(orbitAspect),6,130);
+        orbitAspect=aspect;
+        camera.position.setLength(orbitRadius);
+      }
+    },
     extend(extended: boolean) {
       const scale = extended ? 1.2 : 1;
       if (mode === "Orbit") orbitRadius = clamp(orbitRadius * scale / spanScale, 6, 100);

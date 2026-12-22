@@ -831,3 +831,12 @@ footer span {
     }
   }
 }
+.gallery .desertFeature {
+  order: -1;
+  grid-column: 1 / -1;
+  aspect-ratio: 2.4;
+}
+.gallery .desertFeature p { max-width: 60ch; }
+@media (max-width: 800px), (max-aspect-ratio: 9/10) {
+  .gallery .desertFeature { aspect-ratio: 1.1; }
+}

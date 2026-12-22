@@ -59,6 +59,54 @@ export function createFlightAudio(ctx: AudioContext) {
     };
   }
 
+  // Short, synthesized sound effects. Reuse the samples for every showing.
+  // Their cues are dispatched by the animation clock, not browser timeouts.
+  function cueBuffer(impact: boolean) {
+    const rate = ctx.sampleRate;
+    const sample = ctx.createBuffer(1, Math.floor(rate * (impact ? 3.1 : 1.35)), rate);
+    const channel = sample.getChannelData(0);
+    let low = 0, mid = 0;
+    for (let i = 0; i < channel.length; i++) {
+      const t = i / rate;
+      const n = samples[i];
+      low += (n - low) * .021;
+      mid += (n - mid) * .23;
+      const attack = Math.min(1, t * 210);
+      if (impact) {
+        const sub = Math.sin(2*Math.PI*(42*t + 5*(1-Math.exp(-t*14))));
+        const echo = i > rate*.24 ? channel[i-Math.floor(rate*.24)] * .25 : 0;
+        channel[i] = attack * Math.tanh(
+          (n*.65 + mid*.9)*Math.exp(-t*18) + sub*.83*Math.exp(-t*6)
+          + low*4.7*Math.exp(-t*1.8) + mid*.46*Math.exp(-t*3.5) + echo,
+        );
+      } else {
+        channel[i] = attack * Math.tanh((mid+low*3+n*.16)*Math.exp(-t*3.5) +
+          .2*Math.sin(2*Math.PI*(260*t-66*t*t))*Math.exp(-t*5));
+      }
+    }
+    return sample;
+  }
+  const cues = { launch: cueBuffer(false), impact: cueBuffer(true) };
+  const effects = gain(master, .77);
+  const voices = new Set<AudioBufferSourceNode>();
+  function clearCues(){
+    for (const voice of voices) {
+      voice.stop();
+      voice.disconnect();
+    }
+    voices.clear();
+  }
+  function cue(key: keyof typeof cues, replay:boolean) {
+    if (ctx.state !== "running") return;
+    const voice = ctx.createBufferSource();
+    voice.buffer = cues[key];
+    voice.playbackRate.value = replay ? .76 : 1;
+    voice.connect(effects);
+    voices.add(voice);
+    voice.onended = () => { voice.disconnect(); voices.delete(voice); };
+    voice.start();
+  }
+
   const engine = spatial(4.2, .1);
   const power = gain(engine.input);
   // Taxi recording from the 178th Wing, DVIDS 916915. Fetch only after sound is enabled.
@@ -105,11 +153,12 @@ export function createFlightAudio(ctx: AudioContext) {
     if (value === audible) return;
     audible = value;
     smooth(master.gain, value ? .72 : 0, .015);
-    if (!value) lastGear = undefined;
+    if (!value) { lastGear = undefined; clearCues(); }
   }
   function update(camera: PerspectiveCamera, throttle: number, speed: number,
     gear: number, terrain: number, time: number) {
     if (ctx.state !== "running") {
+      clearCues();
       lastGear = undefined;
       return;
     }
@@ -123,9 +172,9 @@ export function createFlightAudio(ctx: AudioContext) {
     smooth(wind.gain, (.026 + speed * speed * .21) * proximity);
     smooth(rush, 300 + speed * 920 + 55 * Math.sin(time * 1.9));
     const gust = .75 + .25 * Math.sin(time * .81);
-    smooth(breeze, [520, 245, 380, 440][terrain], .45);
+    smooth(breeze, [520, 245, 380, 440, 305][terrain], .45);
     smooth(ambience.gain, (.09 + (1 - proximity) * .12) * gust, .3);
-    smooth(traffic.gain, [.035,.075,.13,.055][terrain] * gust, .45);
+    smooth(traffic.gain, [.035,.075,.13,.055,0][terrain] * gust, .45);
 
     const previous = lastGear ?? gear;
     const moving = gear > 0 && gear < 1;
@@ -137,5 +186,5 @@ export function createFlightAudio(ctx: AudioContext) {
     }
     lastGear = gear;
   }
-  return { active, update, dispose: () => load.abort() };
+  return { active, update, cue, clearCues, dispose() { load.abort(); clearCues(); } };
 }
