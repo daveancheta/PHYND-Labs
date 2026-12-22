@@ -1,0 +1,13 @@
+﻿.rates {display:flex;gap:4px}
+.rates button,.stations button {border-radius:8px;font-size:13px;border:1px solid var(--edge)}
+.rates button {flex:1;min-height:36px}
+.rates button:hover,.stations button:hover {border-color:white}
+.rates button[aria-pressed=true],.stations button[aria-pressed=true] {background:#263d52;border-color:var(--orange)}
+.stations,.results {clear:both;display:grid;gap:5px}
+.stations button {display:flex;align-items:center;gap:10px;padding:10px;text-align:left}
+.stations span {color:var(--orange);width:15px;text-align:center}
+.stations small {margin-left:auto;color:var(--quiet)}
+.results div {display:flex;justify-content:space-between;font-size:13px;padding:3px 0}
+.results span {color:var(--quiet)}
+.results span[data-pass=true] {color:#6ce5bf}
+.results span[data-pass=false] {color:var(--orange)}

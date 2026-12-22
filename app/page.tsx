@@ -128,6 +128,7 @@ export default function Home() {
           <Launch />
           <Link className="launch" href="/aerodynamics">Aerodynamics lab <Arrow /></Link>
           <Link className="launch" href="/structural">Structural lab <Arrow /></Link>
+          <Link className="launch" href="/factory">Robotic factory <Arrow /></Link>
         </div>
       </section>
 

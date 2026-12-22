@@ -132,3 +132,9 @@
   .inspector {min-width:0}
   .card {margin-top:4px;padding-top:4px}
 }
+
+@media(max-width:420px){
+  .room header {font-size:11px;gap:8px;padding:0 2vw}
+  .room header a:first-child {font-size:15px}
+  .room header svg {width:18px}
+}
