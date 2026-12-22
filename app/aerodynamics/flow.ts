@@ -1,4 +1,5 @@
 ﻿import * as T from "three";
+import { wave } from "./settings";
 import { particleMap, particlePool } from "../rangeParticles";
 import type { Settings } from "./settings";
 
@@ -19,7 +20,7 @@ export function flow(scene:T.Scene){
     const strength=rough*(.12+.62*smoothstep(x,-1,9));
     const phase=x*1.9+z*3.1-time*3.8;
     const height=.12+.02*abs(z)+side*(.31+.3*foil+center*(.86*nose+.62*exp(-x*x*.13)));
-    point.set(x,height+strength*(sin(phase)+.29*sin(phase*2.6)),
+    point.set(x,height+strength*wave(phase),
       z+strength*.52*cos(phase+side));
     if(wake){
       const r=(.09+.63*smoothstep(x,.55,10))*wake;

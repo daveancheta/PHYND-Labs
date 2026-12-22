@@ -1,5 +1,6 @@
 ﻿"use client";
 
+import Instruments from "../instruments/Instruments";
 import { useEffect, useRef, useState } from "react";
 import s from "../aerodynamics/lab.module.css";
 import local from "./structural.module.css";
@@ -7,6 +8,8 @@ import { initial, tests, samples, duration, type Settings } from "./settings";
 import type { createLab } from "./scene";
 
 export default function Lab(){
+  const [reviewing,setReviewing]=useState(false);
+  const [thermal,setThermal]=useState(false);
   const canvas=useRef<HTMLCanvasElement>(null);
   const lab=useRef<ReturnType<typeof createLab>|null>(null);
   const [status,setStatus]=useState("Preparing the test bay…");
@@ -42,12 +45,13 @@ export default function Lab(){
         <canvas ref={canvas} tabIndex={0}
           aria-label={config.test+". Drag or use arrow keys to orbit. Pinch, scroll or use plus and minus to zoom."}
           onKeyDown={e=>{if(lab.current?.key(e.key))e.preventDefault();}}/>
-        {status?<p role="status">{status}</p>:<>
+        {thermal&&<div className={s.thermal}>Thermal <i/> Bright</div>}
+        {status?<p role="status">{status}</p>:reviewing?<div className={s.readout}>Test replay</div>:<>
           <div className={s.readout}>
             <span data-still={config.paused||materials}>{materials?samples[config.sample][0]:config.paused?"Paused":config.test}</span>
             {!materials&&<strong>{config.speed}×</strong>}
           </div>
-          {config.stress&&!materials&&<div className={s.legend}><div>Low <i/> High</div></div>}
+          {config.stress&&!materials&&<div className={s.legend} hidden={thermal}><div>Low <i/> High</div></div>}
           <div className={s.views} role="group" aria-label="Test selection">
             {tests.map(test=><button key={test} aria-pressed={test===config.test} onClick={()=>change({test})}>{test}</button>)}
           </div>
@@ -55,7 +59,9 @@ export default function Lab(){
       </section>
       <aside>
         <h1>Structural testing lab</h1>
-        <p>Drag to orbit. Scroll or pinch to zoom.</p>
+        <p>{reviewing?"Review the recorded camera and instrument readings.":"Drag to orbit. Scroll or pinch to zoom."}</p>
+        {!status&&<Instruments<Settings> source={lab} onReview={setReviewing} onThermal={setThermal}/>}
+        {!reviewing&&<>
         {materials?<fieldset disabled={!!status}>
           <legend>Material inspection</legend>
           <div className={local.samples}>
@@ -99,6 +105,7 @@ export default function Lab(){
           <p className={s.note}>Scrub to freeze a frame. Colors show illustrative relative stress. Motion is exaggerated and does not represent aircraft load limits.</p>
         </>}
         <button disabled={!!status} className={local.reset} onClick={()=>lab.current?.view()}>Reset view</button>
+        </>}
       </aside>
     </div>
   );

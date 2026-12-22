@@ -1,4 +1,6 @@
 ﻿import * as T from "three";
+import { instrumentCamera } from "../instruments/camera";
+import type { Frame } from "../instruments/frames";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { createBay } from "../hangar/bay";
 import { releaseMeshes } from "../releaseMeshes";
@@ -13,10 +15,12 @@ export function createLab(canvas:HTMLCanvasElement,initial:Settings,report:(phas
   renderer.shadowMap.type=T.BasicShadowMap;
   const scene=new T.Scene();
   const camera=new T.PerspectiveCamera(42,1,.03,100);
+  const lens=instrumentCamera<Settings>(renderer,scene,camera);
+  let reviewing=false;
   const controls=new OrbitControls(camera,canvas);
   controls.enablePan=false;
   controls.maxPolarAngle=Math.PI/2;
-  function draw(){renderer.render(scene,camera);}
+  function draw(){lens.draw();}
   const bay=createBay(scene,draw,"BAY  02");
   bay.key.shadow.mapSize.set(1024,1024);
   const rig=testRig(scene);
@@ -43,6 +47,7 @@ export function createLab(canvas:HTMLCanvasElement,initial:Settings,report:(phas
     if(!w||!h)return;
     renderer.setSize(w,h,false);
     camera.aspect=w/h;
+    if(reviewing){draw();return;}
     view();
   }
   function render(){
@@ -69,7 +74,25 @@ export function createLab(canvas:HTMLCanvasElement,initial:Settings,report:(phas
     report(phase);
     if(!settings.paused&&settings.test!=="Materials")frame=requestAnimationFrame(animate);
   }
+  const instruments={
+    thermal:lens.thermal,
+    snapshot:(t:number)=>lens.record(t,phase,settings),
+    review(saved:Frame<Settings>|null){
+      cancelAnimationFrame(frame);
+      reviewing=!!saved;
+      controls.enabled=!saved;
+      lens.preview(saved);
+      if(saved){
+        rig.update(saved.settings,saved.phase);
+        samples(saved.settings.test==="Materials",saved.settings.sample);
+        draw();
+      }else{
+        configure(settings);
+      }
+    },
+  };
   function key(code:string){
+    if(reviewing)return false;
     const v=new T.Spherical().setFromVector3(camera.position.clone().sub(controls.target));
     switch(code){
       case "ArrowLeft":v.theta-=.12;break;
@@ -91,7 +114,8 @@ export function createLab(canvas:HTMLCanvasElement,initial:Settings,report:(phas
   const observer=new ResizeObserver(resize);
   observer.observe(canvas);
   controls.addEventListener("change",draw);
-  return {view,configure,key,dispose(){
+  return {view,configure,key,instruments,dispose(){
+    lens.dispose();
     cancelAnimationFrame(frame);
     observer.disconnect();
     controls.dispose();

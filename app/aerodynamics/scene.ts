@@ -1,4 +1,6 @@
 ﻿import * as T from "three";
+import { instrumentCamera } from "../instruments/camera";
+import type { Frame } from "../instruments/frames";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { aircraft } from "../aircraft";
 import { releaseMeshes } from "../releaseMeshes";
@@ -12,6 +14,8 @@ export function createTunnel(canvas:HTMLCanvasElement,initial:Settings){
   renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));
   const scene=new T.Scene();
   const camera=new T.PerspectiveCamera(48,1,.05,110);
+  const lens=instrumentCamera<Settings>(renderer,scene,camera);
+  let reviewing=false;
   const controls=new OrbitControls(camera,canvas);
   controls.enablePan=false;
   controls.minDistance=2;
@@ -26,7 +30,7 @@ export function createTunnel(canvas:HTMLCanvasElement,initial:Settings){
   let settings=initial,travel=0,frame=0,last=0,preset=0;
 
   function draw(){
-    renderer.render(scene,camera);
+    lens.draw();
   }
   function renderFlow(){
     drawFlow(settings,travel);
@@ -74,9 +78,28 @@ export function createTunnel(canvas:HTMLCanvasElement,initial:Settings){
     if(!w||!h)return;
     renderer.setSize(w,h,false);
     camera.aspect=w/h;
+    if(reviewing){draw();return;}
     view(preset);
   }
+  const instruments={
+    thermal:lens.thermal,
+    snapshot:(t:number)=>lens.record(t,travel,settings),
+    review(saved:Frame<Settings>|null){
+      cancelAnimationFrame(frame);
+      reviewing=!!saved;
+      controls.enabled=!saved;
+      lens.preview(saved);
+      if(saved){
+        layers.update(saved.settings);
+        drawFlow(saved.settings,saved.phase);
+        draw();
+      }else{
+        configure(settings);
+      }
+    },
+  };
   function key(code:string){
+    if(reviewing)return false;
     const v=new T.Spherical().setFromVector3(camera.position.clone().sub(controls.target));
     switch(code){
       case "ArrowLeft": v.theta-=.12; break;
@@ -96,7 +119,8 @@ export function createTunnel(canvas:HTMLCanvasElement,initial:Settings){
   const observer=new ResizeObserver(resize);
   observer.observe(canvas);
   controls.addEventListener("change",draw);
-  return {configure,view,key,dispose(){
+  return {configure,view,key,instruments,dispose(){
+    lens.dispose();
     cancelAnimationFrame(frame);
     observer.disconnect();
     controls.dispose();

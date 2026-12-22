@@ -65,3 +65,7 @@
 @media(max-height:500px) and (orientation:landscape){
   .workspace {grid-template-columns:minmax(0,1fr) 235px}
 }
+
+.legend[hidden] {display:none}
+.thermal {position:absolute;top:65px;right:14px;padding:7px 10px;background:#06101edb;font-size:12px;display:flex;align-items:center;gap:6px;border-radius:8px;pointer-events:none}
+.thermal i {width:76px;height:8px;border-radius:4px;background:linear-gradient(90deg,#050a30,#59149e,#ed2645,#ffb814,#fff)}

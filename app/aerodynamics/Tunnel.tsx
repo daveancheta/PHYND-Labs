@@ -1,5 +1,6 @@
 ﻿"use client";
 
+import Instruments from "../instruments/Instruments";
 import { useEffect, useRef, useState } from "react";
 import { initial, views, type Settings } from "./settings";
 import type { createTunnel } from "./scene";
@@ -11,6 +12,8 @@ const layers = [
 ] as const;
 
 export default function Tunnel(){
+  const [reviewing,setReviewing]=useState(false);
+  const [thermal,setThermal]=useState(false);
   const canvas=useRef<HTMLCanvasElement>(null);
   const tunnel=useRef<ReturnType<typeof createTunnel>|null>(null);
   const [config,setConfig]=useState(initial);
@@ -50,12 +53,13 @@ export default function Tunnel(){
       <section className={s.stage} aria-label="Wind tunnel">
         <canvas ref={canvas} tabIndex={0} onPointerMove={e=>{if(e.buttons)setView(-1);}} aria-label="MQ-9 wind tunnel. Drag to orbit, scroll or pinch to zoom. Keyboard arrows rotate and plus or minus zoom."
           onKeyDown={e=>{if(tunnel.current?.key(e.key)){e.preventDefault();setView(-1);}}}/>
-        {status?<p role="status">{status}</p>:<>
+        {thermal&&<div className={s.thermal}>Thermal <i/> Bright</div>}
+        {status?<p role="status">{status}</p>:reviewing?<div className={s.readout}>Test replay</div>:<>
           <div className={s.readout}>
             <span data-still={config.paused||!config.speed}>{config.paused?"Paused":config.speed?"Flow on":"Still air"}</span>
             <strong>{config.speed} m/s</strong>
           </div>
-          <div className={s.legend}>
+          <div className={s.legend} hidden={thermal}>
             {config.pressure && <div>Low <i/> High</div>}
             {config.forces && <div><b>Lift</b><b>Drag</b></div>}
           </div>
@@ -66,7 +70,9 @@ export default function Tunnel(){
       </section>
       <aside>
         <h1>Aerodynamics lab</h1>
-        <p>Drag to orbit. Scroll or pinch to zoom.</p>
+        <p>{reviewing?"Review the recorded camera and instrument readings.":"Drag to orbit. Scroll or pinch to zoom."}</p>
+        {!status&&<Instruments<Settings> source={tunnel} onReview={setReviewing} onThermal={setThermal}/>}
+        {!reviewing&&<>
         <fieldset disabled={!!status}>
           <legend>Wind conditions</legend>
           {(["speed","turbulence"] as const).map(key=>
@@ -91,6 +97,7 @@ export default function Tunnel(){
           <button disabled={!!status} onClick={()=>{update({...initial,paused:config.paused});camera(0);}}>Reset</button>
         </div>
         <p className={s.note}>Illustrative airflow, pressure and forces. The wind controls drive the animation. No aircraft performance is measured.</p>
+        </>}
       </aside>
     </div>
   );

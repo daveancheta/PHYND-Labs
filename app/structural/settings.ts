@@ -11,3 +11,13 @@ export const initial={
 };
 export type Settings=typeof initial;
 export const duration=6;
+
+// Prescribed animation curves in scene units. No physical load data is used.
+export function motion(settings:Settings,phase:number){
+  const amount=settings.amplitude/100;
+  const pulse=Math.sin(Math.PI*phase)**2;
+  const ripple=settings.vibration/100*Math.sin(phase*Math.PI*32)*.24;
+  const bend=settings.test==="Wing flex" ? amount*pulse*(1.55+ripple) : 0;
+  const compression=settings.test==="Landing gear" ? amount*.31*pulse**3 : 0;
+  return {bend,compression};
+}
