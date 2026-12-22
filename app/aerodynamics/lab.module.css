@@ -57,6 +57,11 @@
   .legend>div {font-size:11px;padding:7px;gap:6px}
   .legend i {width:48px}
 }
+@media(max-width:430px){
+  .lab header {gap:8px;padding:0 2vw;font-size:11px}
+  .lab header a:first-child {font-size:15px}
+  .lab header svg {width:19px}
+}
 @media(max-height:500px) and (orientation:landscape){
   .workspace {grid-template-columns:minmax(0,1fr) 235px}
 }

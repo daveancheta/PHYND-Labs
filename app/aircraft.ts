@@ -2,7 +2,7 @@ import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { airframePaint, paintMark, rotorSweep } from "./aircraftFinish";
 
-export function aircraft(){
+export function aircraft(flexibleWings=false){
   const body = new T.Group();
   const turret=new T.Group();
   const gear=new T.Group();
@@ -234,17 +234,20 @@ export function aircraft(){
         const profile=[front,...Array.from({length:steps+1},(_,i)=>
           front+(back-front)*(1-Math.cos(i*Math.PI/steps))/2),back];
         const count=profile.length;
-        for(const t of [start,end]){
+        const segments=wing&&flexibleWings ? Math.ceil((end-start)*40) : 1;
+        for(let row=0;row<=segments;row++){
+          const t=T.MathUtils.lerp(start,end,row/segments);
           profile.forEach((u,j)=>{
             positions.push(...point(t,u,j===0||j===count-1?0:face).sub(pivot).toArray());
             uv.push(u,wing && face>0?1-t:t);
-            if(t===start && j<count-1)indices.push(j,j+count,j+1,j+1,j+count,j+count+1);
+            const k=row*count+j;
+            if(row<segments && j<count-1)indices.push(k,k+count,k+1,k+1,k+count,k+count+1);
           });
         }
         // Duplicate end caps so their normals cannot crease the entire wing.
         const cap=positions.length/3;
-        positions.push(...positions);
-        uv.push(...uv);
+        positions.push(...positions.slice(0,count*3),...positions.slice(-count*3));
+        uv.push(...uv.slice(0,count*2),...uv.slice(-count*2));
         for(let j=1;j<count-1;j++){
           indices.push(cap,cap+j+1,cap+j,cap+count,cap+count+j,cap+count+j+1);
         }
@@ -440,7 +443,7 @@ export function aircraft(){
     }
   }
   // Bay doors and independently pivoting wheel assemblies.
-  const legs:Array<(progress:number)=>void>=[];
+  const legs:Array<(progress:number,compression:number)=>void>=[];
   const doors:Array<(progress:number)=>void>=[];
   const lining=new T.MeshStandardMaterial({color:0x293440,side:T.DoubleSide});
   for(const {first,last,arc,half,floor} of bays){
@@ -515,16 +518,17 @@ export function aircraft(){
     cylinder(0,0,0,radius*.49,.105,panel).rotation.x=Math.PI/2;
     cylinder(0,0,0,.045,.222,steel).rotation.x=Math.PI/2;
     gear.add(wheel);
-    legs.push(p=>{
+    legs.push((p,compression)=>{
       const spread=T.MathUtils.smootherstep(p,.51,1);
       const drop=T.MathUtils.smoothstep(p,0,.68);
       // Stowed wheels remain inside the well, behind the closed doors.
       wheel.position.set(top.x+(side ? -.08 : .045)*spread,
         -.19-(side ? .99 : .83)*drop-(side ? .265 : .484)*spread,
         side*(.14+1.08*spread));
+      wheel.position.y+=compression;
       knee.copy(top);
       knee.z+=side*.098*spread;
-      knee.y-=.14+.66*drop+.105*spread;
+      knee.y-=.14+.66*drop+.105*spread-.42*compression;
       axle.copy(wheel.position);
       axle.z-=(side||1)*.102;
       piston(top,knee);
@@ -579,7 +583,7 @@ export function aircraft(){
     const open=T.MathUtils.smootherstep(pose,0,.27);
     const down=T.MathUtils.clamp((pose-.28)/.72,0,1);
     for(const door of doors)door(open);
-    for(const leg of legs)leg(down);
+    for(const leg of legs)leg(down,0);
     for(const control of controls)control(time,T.MathUtils.smoothstep(down,0,1));
     blur.visible=playing;
     for(const blade of blades)blade.visible=!playing;
@@ -588,9 +592,12 @@ export function aircraft(){
     for(const light of lights)light.opacity=.49+.51*(flash(.12)+flash(.34));
     return pose;
   }
+  function compressGear(travel:number){
+    for(const leg of legs)leg(1,travel);
+  }
   function setExtended(extended:boolean){
     for(const wing of wings)wing.scale.z=extended?1.2:1;
   }
   update(0,0,false);
-  return {body,prop,turret,assemblies:{shell,gear,surfaces,wings,wingHardware},filmProps:[filmProp,...bombProps],setGear,setExtended,update,loadout};
+  return {body,prop,turret,compressGear,assemblies:{shell,gear,surfaces,wings,wingHardware},filmProps:[filmProp,...bombProps],setGear,setExtended,update,loadout};
 }

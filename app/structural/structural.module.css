@@ -1,0 +1,18 @@
+﻿.samples,.rates {display:grid;clear:both;gap:6px;margin-bottom:18px}
+.rates {grid-template-columns:repeat(4,1fr)}
+.samples button,.rates button {
+  border:1px solid var(--edge);
+  border-radius:8px;
+  padding:11px 4px;
+  font-size:14px;
+  font-weight:550;
+}
+.samples button {text-align:left;padding:14px}
+.samples button[aria-pressed=true],.rates button[aria-pressed=true] {
+  background:#273e53;
+  border-color:var(--orange);
+}
+.samples button:hover,.rates button:hover {border-color:white}
+.rates+label output {font-variant-numeric:tabular-nums}
+.reset {margin-top:20px;color:var(--orange);font-size:14px;padding:6px 0}
+.reset:hover {text-decoration:underline}

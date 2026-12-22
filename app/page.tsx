@@ -127,6 +127,7 @@ export default function Home() {
         <div className="aircraftLinks">
           <Launch />
           <Link className="launch" href="/aerodynamics">Aerodynamics lab <Arrow /></Link>
+          <Link className="launch" href="/structural">Structural lab <Arrow /></Link>
         </div>
       </section>
 

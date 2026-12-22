@@ -14,6 +14,7 @@ export default function Aerodynamics() {
       <header>
         <Brand />
         <Link href="/hangar">Hangar</Link>
+        <Link href="/structural">Structural lab</Link>
         <Link href="/simulator" prefetch={false}>Simulator</Link>
       </header>
       <Tunnel />
