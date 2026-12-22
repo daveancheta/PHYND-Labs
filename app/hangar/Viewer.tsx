@@ -62,7 +62,6 @@ export default function Viewer() {
       {hover && <span className={styles.tooltip} style={{left:hover.x,top:hover.y}}>{parts[hover.id][0]}</span>}
       <div className={styles.title}>
         <span>Aircraft hangar</span>
-        <h1>MQ-9 Reaper</h1>
       </div>
       <div className={styles.modes} role="group" aria-label="Aircraft display">
         {modes.map(name=><button key={name} disabled={!!status} aria-pressed={mode===name}

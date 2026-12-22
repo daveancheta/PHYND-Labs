@@ -7,7 +7,6 @@
 .room header a:hover,.dock button[aria-pressed=true],.title span {color:var(--orange)}
 .title {top:calc(70px + 4vh);left:4vw;pointer-events:none;text-shadow:0 2px 10px #071523}
 .title span {font-weight:600;font-size:15px}
-.title h1 {font-size:clamp(30px,4vw,60px);letter-spacing:-.055em;font-weight:550}
 .room>p {inset:50% 0 auto;text-align:center}
 .dock {bottom:4vh;left:50%;transform:translateX(-50%);text-align:center;white-space:nowrap}
 .dock p {font-size:13px;margin-bottom:12px;text-shadow:0 1px 4px black}
@@ -44,7 +43,6 @@
 @media(max-width:760px){
   .title {top:82px}
   .title span {display:none}
-  .title h1 {font-size:22px}
   .modes {top:119px;left:4vw;right:auto}
   .modes button {font-size:13px;padding:10px 14px}
   .inspector {padding:9px 12px}

@@ -47,7 +47,6 @@
 .loading { display: grid; place-items: center; padding: 24px; text-align: center; }
 .flightTitle, .displayControls, .flightStrip { position: absolute; z-index: 1; }
 .flightTitle { top: var(--edge); left:var(--edge); pointer-events:none; text-shadow: 0 1px 6px #08162380; }
-.flightTitle h1 { font-size: clamp(24px, 2.2vw, 38px); line-height:1.15; font-weight: 560; letter-spacing: -.045em; }
 .flightTitle span { display:flex; gap: 8px; align-items:center; margin-top:6px; font-weight: 550; font-size:13px; }
 .flightTitle span::before { content:""; width:8px; height:8px; border-radius:50%; background:#83eac5; box-shadow:0 0 0 3px #05172550; }
 .flightTitle [data-paused=true]::before { background: var(--orange); }
@@ -182,7 +181,6 @@ body:has(#simulation.focused) {overflow:hidden;}
   .cameraPicker select {width:122px;}
   .illumination button { padding:0 6px; font-size:12px; }
   .configuration { grid-template-columns:1fr; }
-  .flightTitle h1 {font-size:19px;}
   .flightTitle span {font-size:12px;}
   .displayControls {right:12px; top:12px;}
   .displayControls>button { min-width:35px; }
@@ -192,7 +190,6 @@ body:has(#simulation.focused) {overflow:hidden;}
 }
 @media(max-width:365px){
   .flightTitle {left:10px;}
-  .flightTitle h1 {font-size:16px;}
   .viewBar {padding-inline:7px;}
   .cameraPicker select {width:118px;}
   .displayControls {right:7px;gap:3px;}
@@ -200,7 +197,6 @@ body:has(#simulation.focused) {overflow:hidden;}
 }
 @media(max-height:480px) and (orientation:landscape){
   #simulation.focused .stage {min-height:220px;}
-  .flightTitle h1 {font-size:18px;}
   .flightData dd {font-size:20px;}
   .viewBar {padding:6px 14px;}
 }

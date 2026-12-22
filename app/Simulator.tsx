@@ -120,7 +120,6 @@ export default function Simulator() {
           />
           {status && <div className="loading" role="status">{status}</div>}
           <div className="flightTitle">
-            <h1>MQ-9 Reaper</h1>
             {!status && <span data-paused={paused} role="status">{paused?"Paused":stageLabel}</span>}
           </div>
           <div className="displayControls">
