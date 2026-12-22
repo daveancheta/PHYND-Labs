@@ -1,5 +1,16 @@
 import * as T from "three";
+import { brandMark } from "./brandMark";
 import { randomStream } from "./rangeLayout";
+
+// Use the site emblem directly, with independent scales for the curved UV maps.
+export function paintMark(ctx: CanvasRenderingContext2D, x: number, y: number, width: number, height: number) {
+  ctx.save();
+  ctx.translate(x-width/2,y-height/2);
+  ctx.scale(width/44,height/36);
+  ctx.fillStyle="#ff8955";
+  ctx.fill(new Path2D(brandMark));
+  ctx.restore();
+}
 
 // Unwrapped from the spine, around the belly and back to the spine.
 // Both faces have their own legible stencils and different wear patterns.
@@ -64,7 +75,16 @@ export function airframePaint() {
       ctx.fillRect(x,264,2.1,2.1);
     }
     ctx.save();
-    ctx.translate(371,205);
+    ctx.translate(327,158);
+    if(side<0)ctx.scale(-1,-1);
+    paintMark(ctx,-117,0,117,92);
+    ctx.fillStyle="#101e2b";
+    ctx.font="bold 51px Arial, sans-serif";
+    ctx.textBaseline="middle";
+    ctx.fillText("PHYND Labs",-45,2,226);
+    ctx.restore();
+    ctx.save();
+    ctx.translate(371,240);
     if(side<0)ctx.scale(-1,-1);
     ctx.fillStyle="#3a4652";
     ctx.font="bold 28px monospace";

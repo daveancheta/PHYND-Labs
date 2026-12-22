@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { airframePaint, rotorSweep } from "./aircraftFinish";
+import { airframePaint, paintMark, rotorSweep } from "./aircraftFinish";
 
 export function aircraft(){
   const body = new T.Group();
@@ -185,8 +185,7 @@ export function aircraft(){
       ctx.fillStyle="#455d76";
       ctx.fillRect(0,20,512,35);
       ctx.fillStyle="#313e49";
-      ctx.font="bold 68px monospace";
-      ctx.fillText("PL",center,250);
+      paintMark(ctx,center,171,246,92);
       ctx.font="bold 48px monospace";
       ctx.fillText("09-024",center,310);
     }else{

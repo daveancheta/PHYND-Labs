@@ -1,9 +1,10 @@
+import { brandMark } from "./brandMark";
 import Link from "next/link";
 export function Brand() {
   return (
     <Link href="/" className="brand">
       <svg viewBox="0 0 44 36" fill="currentColor" aria-hidden="true">
-        <path d="M0 3h44L20 33l-4-12L32 9H5zm7 10h15l-8 6h-3z" />
+        <path d={brandMark} />
       </svg>
       PHYND Labs
     </Link>
