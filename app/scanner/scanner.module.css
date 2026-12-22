@@ -1,0 +1,21 @@
+﻿.group {display:flex;gap:5px;margin-bottom:10px}
+.group button,.panel select {background:#122637;border:1px solid #ffffff34;border-radius:8px;color:#eff7fc;font:inherit;font-size:13px;min-height:36px;padding:0 7px}
+.group button {flex:1}
+.group button[aria-pressed=true] {border-color:#64e8db;background:#164145}
+.group button:disabled {opacity:.42}
+.group button:hover {border-color:white}
+.group .play {background:var(--orange);color:#102031;font-weight:620;flex:2}
+.panel select {cursor:pointer}
+.caption,.key,.plane {display:flex;justify-content:space-between;align-items:center;font-size:12px}
+.caption {margin:16px 0 7px;color:var(--quiet)}
+.caption strong {color:white;font-size:14px}
+.monitor {display:block;width:100%;border-radius:8px;border:1px solid #355568;background-color:#041321;background-image:linear-gradient(#88bfd718 1px,transparent 1px),linear-gradient(90deg,#88bfd718 1px,transparent 1px);background-size:10% 20%}
+.key {font-size:11px;margin:6px 0 16px;color:#aacde6}
+.key span:nth-child(2){color:#62f7dc}
+.key span:last-child{color:#ff995c}
+.plane {gap:7px;height:32px;font-variant-numeric:tabular-nums}
+.plane input[type=range] {flex:1;min-width:0}
+.plane output {text-align:right;width:48px}
+.plane+.group {margin-top:9px}
+.focus {margin-top:10px;gap:9px}
+.focus select {width:100%}

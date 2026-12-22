@@ -138,3 +138,8 @@
   .room header a:first-child {font-size:15px}
   .room header svg {width:18px}
 }
+
+@media(max-width:510px){
+  .room header a:first-child {font-size:0;gap:0}
+  .room header a:first-child svg {width:30px}
+}

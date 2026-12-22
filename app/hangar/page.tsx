@@ -13,6 +13,7 @@ export default function Hangar() {
     <main className={styles.room}>
       <header>
         <Brand />
+        <Link href="/scanner">Scanner</Link>
         <Link href="/factory">Factory</Link>
         <Link href="/aerodynamics">Wind tunnel</Link>
         <Link href="/simulator" prefetch={false}>Simulator <Arrow /></Link>
