@@ -1,6 +1,6 @@
 import * as T from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { ImprovedNoise } from "three/addons/math/ImprovedNoise.js";
+import { district, streetLevel, districtSize } from "./district";
 
 import type { FlightAudio } from "./flightAudio";
 import { flightCamera } from "./flightCamera";
@@ -46,70 +46,38 @@ export function createScene(canvas:HTMLCanvasElement, audio:()=>FlightAudio | nu
     }
   });
   scene.add(body,sun,new T.HemisphereLight(0xe5f5ff,0x968b7d,1.12));
-  const noise=new ImprovedNoise();
   const ground=new T.Group();
-  const standard=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide});
-  const water=new T.Mesh(new T.PlaneGeometry(800,800),new T.MeshStandardMaterial({color:0x186988}));
-  water.rotation.x=-Math.PI/2;
-  water.position.y=-35;
-  scene.add(ground,water);
-
-  const view=flightCamera(camera,controls,body,turret,(x,z)=>{
-    ground.updateMatrixWorld();
-    const ray=new T.Raycaster(new T.Vector3(x,0,z),new T.Vector3(0,-1,0));
-    const hit=ray.intersectObjects(ground.children,false)[0];
-    return Math.max(hit?.point.y ?? -35,water.visible ? water.position.y : -Infinity);
-  });
-
+  scene.add(ground);
+  const view=flightCamera(camera,controls,body,turret,()=>streetLevel);
+  function clearDistrict(){
+    ground.traverse(o=>{
+      if(o instanceof T.InstancedMesh){
+        o.dispose();
+        o.geometry.dispose();
+        o.material.dispose();
+      }
+    });
+    ground.clear();
+  }
   let landscape=0;
   function terrain(id:number){
     landscape=id;
     view.terrainChanged();
-    const sky=[0xb7ccdc,0xf7d6af,0xace1ed][id];
+    const sky=[0xb7ccdc,0xf7d6af,0xace1ed,0xc2d1d9][id];
     const ctx=dome.getContext("2d")!;
     const gradient=ctx.createLinearGradient(0,0,0,256);
-    gradient.addColorStop(0,["#285386","#406687","#196ca5"][id]);
-    gradient.addColorStop(.37,["#75a4c9","#a3b5c3","#74badd"][id]);
+    gradient.addColorStop(0,["#285386","#406687","#196ca5","#335983"][id]);
+    gradient.addColorStop(.37,["#75a4c9","#a3b5c3","#74badd","#91adbe"][id]);
     gradient.addColorStop(.5,"#"+sky.toString(16));
     gradient.addColorStop(.56,"#"+sky.toString(16));
-    gradient.addColorStop(1,["#484e49","#965e42","#206675"][id]);
+    gradient.addColorStop(1,["#484e49","#965e42","#206675","#657052"][id]);
     ctx.fillStyle=gradient;
     ctx.fillRect(0,0,512,256);
     skyMap.needsUpdate=true;
     skyMap.needsPMREMUpdate=true;
-    scene.fog=new T.FogExp2(sky,.008);
-    (ground.children[0] as T.Mesh | undefined)?.geometry.dispose();
-    ground.clear();
-    const geo=new T.PlaneGeometry(400,600,200,240);
-    geo.rotateX(-Math.PI/2);
-    const pos=geo.attributes.position, colors=[];
-    const palette=[["#284341","#70787d","#f4f6ff"],["#9c4931","#d48c59","#ffe3ae"],["#f6dfac","#388061","#224942"]][id].map(c=>new T.Color(c));
-    for(let i=0;i<pos.count;i++){
-      const x=pos.getX(i),z=pos.getZ(i);
-      const sample=(scale:number)=>T.MathUtils.lerp(noise.noise(x/scale,z/scale,7),noise.noise((x-400)/scale,z/scale,7),x/400+.5);
-      const n=sample(65)+.42*sample(24)+.19*sample(9)+.09*sample(4);
-      const h=id===0? .78-Math.abs(n)+sample(13)*.12:n+.43;
-      pos.setY(i,Math.min(-12,-51+h*[43,25,24][id]));
-      const t=T.MathUtils.clamp((h-(id===2?.67:.1))*(id===2?6:1.55),0,1);
-      const color=palette[0].clone().lerp(palette[1],Math.min(1,t*1.65)).lerp(palette[2],Math.max(0,(t-.65)/.35));
-      colors.push(color.r,color.g,color.b);
-    }
-    geo.setAttribute("color",new T.Float32BufferAttribute(colors,3));
-    geo.computeVertexNormals();
-    // Smooth both edges of the repeated tile with the same normal.
-    const normals=geo.attributes.normal;
-    const a=new T.Vector3(),b=new T.Vector3();
-    for(let row=0;row<=240;row++){
-      const i=row*201;
-      a.fromBufferAttribute(normals,i).add(b.fromBufferAttribute(normals,i+200)).normalize();
-      for(const index of [i,i+200])normals.setXYZ(index,a.x,a.y,a.z);
-    }
-    for(const x of [-400,0,400]){
-      const tile=new T.Mesh(geo,standard);
-      tile.position.x=x;
-      ground.add(tile);
-    }
-    water.visible=id===2;
+    scene.fog=new T.FogExp2(sky,.009);
+    clearDistrict();
+    ground.add(district(id));
   }
   terrain(0);
   function resize(){
@@ -137,6 +105,7 @@ export function createScene(canvas:HTMLCanvasElement, audio:()=>FlightAudio | nu
     observer.disconnect();
     visibility.disconnect();
     controls.dispose();
+    clearDistrict();
     scene.traverse(o=>{
       if(o instanceof T.Mesh){o.geometry.dispose();o.material.map?.dispose();o.material.dispose();}
     });
@@ -163,7 +132,7 @@ export function createScene(canvas:HTMLCanvasElement, audio:()=>FlightAudio | nu
     speed=T.MathUtils.damp(speed,power,.65,step);
     const distance=(2.1+6*speed)*step;
     const gear=update(elapsed,step,state.playing);
-    ground.position.x=(ground.position.x+distance)%400;
+    ground.position.x=(ground.position.x+distance)%districtSize;
     prop.rotation.x=(prop.rotation.x+(5.2+4.8*power)*step)%(2*Math.PI);
     // Slow coordinated banks with a smaller gust response and throttle-induced pitch.
     const bank=.105*Math.sin(elapsed*.39)+.021*Math.sin(elapsed*.83);

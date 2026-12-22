@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useLayoutEffect, useRef } from "react";
 import Link from "next/link";
@@ -194,8 +194,8 @@ export function FlightSequence() {
       <div ref={scene} className="flyover" inert>
         <canvas aria-hidden="true" />
         <div className="overlook">
-          <div className="label">Alpine peaks</div>
-          <h2>Above the ridgeline</h2>
+          <div className="label">Flight preview</div>
+          <h2>Above the clouds</h2>
           <Link prefetch={false} href="/simulator?terrain=0">
             Explore in 3D <Arrow />
           </Link>

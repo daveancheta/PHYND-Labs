@@ -1,22 +1,14 @@
-﻿import { FlightSequence } from "./FlightSequence";
+import { FlightSequence } from "./FlightSequence";
 import { Landscape } from "./Landscape";
 import Link from "next/link";
 import { Brand, Arrow } from "./Brand";
 import { Sound } from "./Sound";
 
 const landscapes = [
-  [
-    "Alpine peaks",
-    "Follow the ridgelines from just behind the tail. Watch the nearer peaks slip past the distant slopes.",
-  ],
-  [
-    "Red desert",
-    "Move the camera above the wings for a clear view of the folds and shadows in the red terrain.",
-  ],
-  [
-    "Islands",
-    "Pull back above the water to see how the aircraft’s silhouette changes as it crosses the coastline.",
-  ],
+  ["Suburbs", "Fly over pitched roofs, tree-lined streets and small neighborhood parks."],
+  ["Town center", "Follow the main street past houses and low-rise apartment blocks."],
+  ["Downtown", "Look down between taller buildings and watch the avenues pass below."],
+  ["Air base", "Fly along the runway past military hangars, parked aircraft and the control tower."],
 ];
 const questions = [
   [
@@ -33,7 +25,7 @@ const questions = [
   ],
   [
     "Are the landscapes based on real places?",
-    "We generate the terrain from mathematical patterns. The ridges, channels and islands are fictional. The artwork on this page shows the inspiration for each of the three stylized 3D environments.",
+    "All four locations are fictional. The simulator generates each street grid, building and park in 3D.",
   ],
   [
     "Do I need an account?",
@@ -100,7 +92,7 @@ export default function Home() {
               pull away until the shape of the valley comes into focus.
             </p>
             <p>
-              Our first project pairs a model of the MQ-9 Reaper with three
+              Our first project pairs a model of the MQ-9 Reaper with four
               landscapes. The aircraft follows a steady path while you move the
               camera. Hold the same angle, change the terrain, and see how the
               ground shapes your sense of speed.
@@ -144,9 +136,9 @@ export default function Home() {
 
       <section className="block worlds" id="environments">
         <div className="label">Environments</div>
-        <h2>Choose your landscape</h2>
+        <h2>Choose your environment</h2>
         <p>
-          Start a flight in any of our three virtual environments. Switch
+          Start a flight in any of our four virtual environments. Switch
           between them mid-flight to compare the view.
         </p>
         <div className="gallery">
@@ -154,7 +146,7 @@ export default function Home() {
             <Link prefetch={false} href={"/simulator?terrain=" + i} key={name}>
               <div
                 className="photo"
-                style={{ backgroundImage: "url(/land" + i + ".webp)" }}
+                style={{ backgroundImage: "url(/district" + i + ".webp)" }}
               />
               <div className="legend">
                 <h3>{name}</h3>

@@ -182,3 +182,6 @@ canvas:active {
   min-width: 4ch;
   font-variant-numeric: tabular-nums;
 }
+@media (max-width: 470px) {
+  .lands { flex-wrap: wrap; }
+}

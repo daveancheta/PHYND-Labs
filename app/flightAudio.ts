@@ -89,8 +89,8 @@ export function createFlightAudio(ctx: AudioContext) {
   const rush = noise(wind, "bandpass", 500);
   const ambience = gain(master);
   const breeze = noise(ambience, "lowpass", 340);
-  const surf = gain(master);
-  noise(surf, "bandpass", 1400);
+  const traffic = gain(master);
+  noise(traffic, "bandpass", 170);
 
   const bay = spatial(-.7, -.5);
   const hydraulics = gain(bay.input);
@@ -123,9 +123,9 @@ export function createFlightAudio(ctx: AudioContext) {
     smooth(wind.gain, (.026 + speed * speed * .21) * proximity);
     smooth(rush, 300 + speed * 920 + 55 * Math.sin(time * 1.9));
     const gust = .75 + .25 * Math.sin(time * .81);
-    smooth(breeze, [520, 245, 380][terrain], .45);
+    smooth(breeze, [520, 245, 380, 440][terrain], .45);
     smooth(ambience.gain, (.09 + (1 - proximity) * .12) * gust, .3);
-    smooth(surf.gain, terrain === 2 ? .13 * gust * gust : 0, .45);
+    smooth(traffic.gain, [.035,.075,.13,.055][terrain] * gust, .45);
 
     const previous = lastGear ?? gear;
     const moving = gear > 0 && gear < 1;

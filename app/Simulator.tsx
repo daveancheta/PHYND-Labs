@@ -23,7 +23,7 @@ export default function Simulator() {
         const terrain = Number(
           new URLSearchParams(window.location.search).get("terrain"),
         );
-        if (terrain === 1 || terrain === 2) {
+        if (terrain === 1 || terrain === 2 || terrain === 3) {
           scene.current.terrain(terrain);
           setLand(terrain);
         }
@@ -50,7 +50,7 @@ export default function Simulator() {
       <div className="heading">
         <h1>MQ-9 Reaper</h1>
         <div className="lands">
-          {["Alpine peaks", "Red desert", "Islands"].map((title, i) => (
+          {["Suburbs", "Town center", "Downtown", "Air base"].map((title, i) => (
             <button
               key={title}
               disabled={!!status}

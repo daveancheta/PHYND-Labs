@@ -86,9 +86,9 @@ export function flightCamera(
         const x = travel % 84 - 42;
         if (currentPass !== pass) {
           pass = currentPass;
-          eyeHeight = groundHeight(x, 12) + 1.8;
+          eyeHeight = groundHeight(x, 1) + 1.8;
         }
-        camera.position.set(x, eyeHeight, 12);
+        camera.position.set(x, eyeHeight, 1);
         camera.lookAt(center);
         const distance = camera.position.distanceTo(center);
         fov = T.MathUtils.radToDeg(2 * Math.atan(14 * spanScale / (distance * Math.min(1, aspect))));
