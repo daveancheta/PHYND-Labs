@@ -57,6 +57,7 @@ export function openPanels(skin:T.Mesh<T.BufferGeometry,T.MeshStandardMaterial>)
     root.add(pivot);
     pivot.add(panel);
     panel.position.copy(pivot.position).negate();
+    panel.userData.panel=pivots.length;
     pivots.push(pivot);
     rail(root,top,.017,metal);
     rail(root,bottom,.021,trim);
@@ -80,7 +81,7 @@ export function openPanels(skin:T.Mesh<T.BufferGeometry,T.MeshStandardMaterial>)
       root.add(hinge);
     }
   }
-  return {root,open(amount:number){
-    for(const pivot of pivots)pivot.rotation.x=-amount*2.24;
+  return {root,open(amount:number,angles?:readonly number[]){
+    pivots.forEach((pivot,i)=>{pivot.rotation.x=-(angles?.[i]??amount)*2.24;});
   }};
 }

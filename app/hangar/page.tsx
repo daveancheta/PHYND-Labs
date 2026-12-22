@@ -4,8 +4,8 @@ import Viewer from "./Viewer";
 import styles from "./hangar.module.css";
 
 export const metadata = {
-  title: "MQ-9 Reaper Hangar | PHYND Labs",
-  description: "Inspect the parked MQ-9 Reaper from every angle in a 3D maintenance hangar.",
+  title: "Aircraft Anatomy Lab | PHYND Labs",
+  description: "Explore the MQ-9 Reaper with interactive access panels, transparent skin and animated assembly in the hangar.",
 };
 
 export default function Hangar() {

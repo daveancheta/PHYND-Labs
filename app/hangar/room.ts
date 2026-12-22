@@ -1,8 +1,8 @@
 import { createBay } from "./bay";
-﻿import * as T from "three";
+import * as T from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { anatomy } from "./anatomy";
-import type { Mode, Part } from "./parts";
+import type { Mode, Part, Hit } from "./parts";
 import { aircraft } from "../aircraft";
 import { releaseMeshes } from "../releaseMeshes";
 
@@ -60,11 +60,24 @@ export function createHangar(canvas: HTMLCanvasElement) {
     draw();
   }
   let mode:Mode="Cutaway", selected:Part|null=null, spread=1;
-  function inspect(next:Mode,part:Part|null,amount:number,frame=true){
+  let panels:readonly number[]|undefined;
+  let powerFrame=0;
+  function pulse(now:number){
+    exhibit.circuits.tick(now);
+    draw();
+    powerFrame=requestAnimationFrame(pulse);
+  }
+  function inspect(next:Mode,part:Part|null,amount:number,frame=true,angles=panels){
+    panels=angles;
     mode=next;
     selected=part;
     spread=amount;
-    const bounds=exhibit.arrange(mode,spread,selected);
+    const bounds=exhibit.arrange(mode,spread,selected,panels);
+    cancelAnimationFrame(powerFrame);
+    if(exhibit.circuits.root.visible){
+      exhibit.circuits.tick(0);
+      if(!matchMedia("(prefers-reduced-motion: reduce)").matches)powerFrame=requestAnimationFrame(pulse);
+    }
     if(!frame){ draw(); return; }
     camera.clearViewOffset();
     if(mode==="Exterior"){ controls.minDistance=1.8; view(0); return; }
@@ -83,8 +96,8 @@ export function createHangar(canvas: HTMLCanvasElement) {
     const width=radius*(exploded?1.35:part?1.22:1.15);
     // Reserve room for the inspection controls below the model.
     const h=canvas.clientHeight, w=canvas.clientWidth;
-    const bottom=h<=560 ? 126 : 205;
-    const top=h<=560 ? 92 : w<=760 ? 165 : 145;
+    const bottom=h<=560 ? 148 : w<=760 ? 262 : 220;
+    const top=h<=560 ? 100 : 145;
     const fraction=Math.max(.32,(h-top-bottom)/h);
     const height=radius*(exploded?.84:part?1.13:.46)/fraction;
     camera.setViewOffset(w,h,0,(bottom-top)/2,w,h);
@@ -99,12 +112,13 @@ export function createHangar(canvas: HTMLCanvasElement) {
     const rect=canvas.getBoundingClientRect();
     ray.setFromCamera(new T.Vector2(2*(x-rect.left)/rect.width-1,1-2*(y-rect.top)/rect.height),camera);
     const visible:T.Object3D[]=[];
-    exhibit.body.traverseVisible(o=>{
-      if(o instanceof T.Mesh)visible.push(o);
-    });
+    for(const child of exhibit.body.children){
+      if(child===exhibit.ghost||child===exhibit.circuits.root)continue;
+      child.traverseVisible(o=>{if(o instanceof T.Mesh)visible.push(o);});
+    }
     let hit:T.Object3D|null=ray.intersectObjects(visible,false)[0]?.object;
-    while(hit && !hit.userData.part)hit=hit.parent;
-    return hit?.userData.part as Part|undefined;
+    while(hit && !hit.userData.part && hit.userData.panel===undefined)hit=hit.parent;
+    return (hit?.userData.panel??hit?.userData.part) as Hit|undefined;
   }
   function resize(){
     const {clientWidth:w,clientHeight:h}=canvas;
@@ -131,13 +145,17 @@ export function createHangar(canvas: HTMLCanvasElement) {
     controls.update();
     return true;
   }
-  return {view,inspect,pick,key:keyInput,light(on:boolean){
+  return {view,inspect,pick,key:keyInput,branch(channel:Parameters<typeof exhibit.circuits.select>[0]){
+    exhibit.circuits.select(channel);
+    draw();
+  },light(on:boolean){
     scene.environmentIntensity=on?.38:.1;
     key.intensity=on?2.4:.15;
     fill.intensity=on?1.5:.45;
     strip.color.setHex(on?0xe1f6ff:0x587793);
     draw();
   },dispose(){
+    cancelAnimationFrame(powerFrame);
     bay.dispose();
     observer.disconnect();
     controls.dispose();

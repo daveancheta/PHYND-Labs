@@ -1,4 +1,4 @@
-﻿export const modes = ["Exterior", "Cutaway", "Exploded"] as const;
+﻿export const modes = ["Exterior", "Cutaway", "Transparent", "Exploded", "Electrical"] as const;
 export type Mode = typeof modes[number];
 
 export const parts = {
@@ -17,3 +17,14 @@ export const parts = {
   aerials: ["Aerials", "Small external antennas project above and below the airframe."],
 } as const;
 export type Part = keyof typeof parts;
+
+export const panelNames=["Nose","Avionics","Radar","Tank","Engine"];
+export const partIds=Object.keys(parts) as Part[];
+export const systems:Record<Part,string>={
+  link:"Communications",avionics:"Flight control",radar:"Sensors",sensor:"Sensors",
+  engine:"Propulsion",prop:"Propulsion",fuel:"Fuel system",shell:"Airframe",
+  left:"Airframe",right:"Airframe",tail:"Airframe",gear:"Ground support",aerials:"Communications",
+};
+export const branches=["All","Avionics","Sensors","Link"] as const;
+export type Branch=typeof branches[number];
+export type Hit=Part|number;

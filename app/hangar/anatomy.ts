@@ -1,5 +1,6 @@
 ﻿import * as T from "three";
 import type { aircraft } from "../aircraft";
+import { electrical } from "./electrical";
 import { openPanels } from "./openPanels";
 import type { Mode, Part } from "./parts";
 
@@ -134,16 +135,42 @@ export function anatomy(plane: ReturnType<typeof aircraft>) {
   const workLight=new T.PointLight(0xfff1d6,6,7,1.6);
   workLight.position.set(-1,.45,2.2);
   bay.add(workLight);
-  function arrange(mode:Mode,spread:number,selected:Part|null){
+  const circuits=electrical(body);
+  const ghost=new T.Group();
+  const film=new T.MeshPhongMaterial({
+    color:0x94dfff,transparent:true,depthWrite:false,shininess:55,
+  });
+  // Share geometry with the original skin without changing its paint or shadows.
+  for(const source of [...shell,...wings,...wingHardware]){
+    const copy=source.clone();
+    copy.traverse(o=>{
+      if(o instanceof T.Mesh){
+        o.material=film;
+        o.castShadow=false;
+        o.receiveShadow=false;
+      }
+    });
+    ghost.add(copy);
+  }
+  body.add(ghost);
+  function arrange(mode:Mode,spread:number,selected:Part|null,angles?:readonly number[]){
     const cut=mode==="Cutaway" && !selected;
     const amount=mode==="Exploded" && !selected ? spread : 0;
     body.position.y=base+2*amount;
     bay.visible=cut;
-    if(cut)panels.open(spread);
+    if(cut)panels.open(spread,angles);
+    circuits.root.visible=mode==="Electrical"&&!selected;
+    ghost.visible=(mode==="Transparent"||mode==="Electrical")&&!selected;
+    film.opacity=mode==="Electrical"?.09:spread;
     for(const id of keys)for(const object of groups[id]){
       const [x,y,z]=offsets[id];
-      object.position.copy(origins.get(object)!).addScaledVector(new T.Vector3(x,y,z),amount);
-      object.visible=selected ? id===selected : cut ?
+      // Lift the cover before moving the equipment out of its bay.
+      // Both directions follow the same sequence, including when scrubbing.
+      const progress=internal.has(id) ? T.MathUtils.smoothstep(amount,.36,1) :
+        id==="shell" || id==="aerials" ? T.MathUtils.smoothstep(amount,.08,.72) : amount;
+      object.position.copy(origins.get(object)!).addScaledVector(new T.Vector3(x,y,z),progress);
+      object.visible=selected ? id===selected : ghost.visible ?
+        id!=="shell"&&id!=="left"&&id!=="right" : cut ?
         id!=="left" && id!=="shell" && id!=="aerials" :
         mode==="Exploded"||!internal.has(id);
     }
@@ -155,5 +182,5 @@ export function anatomy(plane: ReturnType<typeof aircraft>) {
     }
   }
   arrange("Cutaway",1,null);
-  return {arrange,body};
+  return {arrange,body,ghost,circuits};
 }

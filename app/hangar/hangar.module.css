@@ -93,3 +93,42 @@
   }
   .dock:has(.inspector)>div button {border:0;padding:0 14px}
 }
+.dock .inspector .options {margin:9px 0 4px;gap:5px}
+.dock .options button {
+  border:1px solid #ffffff32;
+  height:34px;
+  padding:0 9px;
+  flex:1;
+  justify-content:center;
+  font-size:13px;
+  color:#e5edf3;
+  border-radius:8px;
+}
+.dock .options button[aria-pressed=true] {background:#25445b;border-color:#85bacc;color:#effaff}
+.dock .options button:disabled {opacity:.48;cursor:default}
+.supply {color:#ffae5c}
+.branch {color:#4be5ff}
+.card {margin-top:12px;border-top:1px solid #ffffff26;padding:10px 0 4px}
+.card h2 {font-size:18px;letter-spacing:-.03em;font-weight:560}
+.card span {font-size:12px;color:var(--orange)}
+.card small {margin:0 8px}
+@media(max-width:850px){
+  .title {display:none}
+  .modes {left:50%;transform:translateX(-50%);right:auto;top:82px}
+  .modes button {font-size:13px;padding:11px 10px}
+}
+@media(max-width:540px){
+  .modes {gap:1px;width:96vw}
+  .modes button {flex:1;padding:11px 1px;font-size:clamp(10px,3vw,13px)}
+  .dock .options button {font-size:12px;padding:0 4px}
+  .inspector select {max-width:48%}
+  .card h2 {font-size:16px}
+}
+@media(max-height:560px){
+  .modes {top:48px;left:50%;transform:translateX(-50%);right:auto}
+  .dock .inspector .options {margin:4px 0}
+  .dock:has(.inspector) {max-height:42dvh;overflow-y:auto;align-items:start}
+  .dock:has(.inspector)>div {flex-direction:column}
+  .inspector {min-width:0}
+  .card {margin-top:4px;padding-top:4px}
+}
