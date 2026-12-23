@@ -17,7 +17,7 @@ export function createFactory(canvas:HTMLCanvasElement,report:(data:Readout,play
   controls.minDistance=2;
   controls.maxPolarAngle=Math.PI/2;
   function draw(){renderer.render(scene,camera);}
-  const bay=createBay(scene,draw,"BAY  03");
+  const bay=createBay(scene,draw);
   bay.key.shadow.mapSize.set(1024,1024);
   const line=factoryLine(scene);
   let preset=0,clock=0,speed=1,frame=0,last=0,lastReport=0,playing=false;

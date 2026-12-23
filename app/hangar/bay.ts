@@ -1,6 +1,7 @@
 import * as T from "three";
+import { brandMark } from "../brandMark";
 
-export function createBay(scene:T.Scene,draw:()=>void,labelText="BAY  01"){
+export function createBay(scene:T.Scene,draw:()=>void){
   scene.background=new T.Color(0x99bed8);
   let disposed=false;
   let reflection:T.CanvasTexture|undefined;
@@ -68,9 +69,16 @@ export function createBay(scene:T.Scene,draw:()=>void,labelText="BAY  01"){
   label.width=1024;label.height=256;
   const ctx=label.getContext("2d")!;
   ctx.fillStyle="#e1edf4";
-  ctx.font="bold 184px Arial";
-  ctx.textAlign="center";
-  ctx.fillText(labelText,512,194);
+  const name="PHYND Labs";
+  ctx.font="bold 124px Arial";
+  const width=176+28+ctx.measureText(name).width;
+  ctx.translate((label.width-width)/2,128);
+  ctx.save();
+  ctx.translate(0,-72);
+  ctx.scale(4,4);
+  ctx.fill(new Path2D(brandMark));
+  ctx.restore();
+  ctx.fillText(name,204,44);
   const signMap=new T.CanvasTexture(label);
   signMap.colorSpace=T.SRGBColorSpace;
   const letters=new T.MeshBasicMaterial({map:signMap,transparent:true,opacity:.75});

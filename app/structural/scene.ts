@@ -21,7 +21,7 @@ export function createLab(canvas:HTMLCanvasElement,initial:Settings,report:(phas
   controls.enablePan=false;
   controls.maxPolarAngle=Math.PI/2;
   function draw(){lens.draw();}
-  const bay=createBay(scene,draw,"BAY  02");
+  const bay=createBay(scene,draw);
   bay.key.shadow.mapSize.set(1024,1024);
   const rig=testRig(scene);
   const samples=specimenTable(scene);
