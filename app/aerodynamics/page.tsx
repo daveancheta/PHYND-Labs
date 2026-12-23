@@ -1,3 +1,4 @@
+import Fullscreen from "../Fullscreen";
 ﻿import Link from "next/link";
 import { Brand } from "../Brand";
 import Tunnel from "./Tunnel";
@@ -15,6 +16,7 @@ export default function Aerodynamics() {
         <Brand />
         <Link href="/hangar">Hangar</Link>
         <Link href="/structural">Structural lab</Link>
+        <Fullscreen />
         <Link href="/simulator" prefetch={false}>Simulator</Link>
       </header>
       <Tunnel />

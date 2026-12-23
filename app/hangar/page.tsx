@@ -1,3 +1,4 @@
+import Fullscreen from "../Fullscreen";
 ﻿import Link from "next/link";
 import { Brand, Arrow } from "../Brand";
 import Viewer from "./Viewer";
@@ -16,6 +17,7 @@ export default function Hangar() {
         <Link href="/scanner">Scanner</Link>
         <Link href="/factory">Factory</Link>
         <Link href="/aerodynamics">Wind tunnel</Link>
+        <Fullscreen />
         <Link href="/simulator" prefetch={false}>Simulator <Arrow /></Link>
       </header>
       <Viewer />

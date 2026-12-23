@@ -720,3 +720,21 @@ footer span {
     }
   }
 }
+
+header .fullscreen {
+  display: grid;
+  place-items: center;
+  flex: 0 0 32px;
+  height: 32px;
+  padding: 0;
+  color: inherit;
+  background: transparent;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  cursor: pointer;
+}
+header .fullscreen:hover { color: var(--orange); }
+@media (max-width: 600px) {
+  header:has(.fullscreen) { gap: 6px; }
+  header .fullscreen { flex-basis: 26px; height: 28px; }
+}

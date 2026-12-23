@@ -1,3 +1,4 @@
+import Fullscreen from "../Fullscreen";
 ﻿import Link from "next/link";
 import { Brand } from "../Brand";
 import styles from "../aerodynamics/lab.module.css";
@@ -14,6 +15,7 @@ export default function Structural(){
       <header>
         <Brand />
         <Link href="/hangar">Hangar</Link>
+        <Fullscreen />
         <Link href="/aerodynamics">Wind tunnel</Link>
       </header>
       <Lab />
