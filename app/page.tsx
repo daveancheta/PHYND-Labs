@@ -1,4 +1,3 @@
-import Fullscreen from "./Fullscreen";
 ﻿import Image from "next/image";
 import Link from "next/link";
 import { FlightSequence } from "./FlightSequence";
@@ -68,7 +67,6 @@ export default function Home() {
               <a href="#aircraft">Aircraft</a>
               <a href="#faq">FAQ</a>
             </nav>
-            <Fullscreen />
             <Launch />
           </header>
           <div className="intro">
